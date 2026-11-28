@@ -16,6 +16,12 @@ function refusesWrongRules(): void {
   expect(parseAllowRule.bind(undefined, "example.com/path")).toThrow("is an address");
   expect(parseAllowRule.bind(undefined, "example.com:0")).toThrow("wrong port");
   expect(parseAllowRule.bind(undefined, "example.com:70000")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "example.com:1e3")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "example.com:0x1bb")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "example.com:+80")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "example.com:8 0")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "example.com:")).toThrow("wrong port");
+  expect(parseAllowRule("example.com:08443")).toEqual({ host: "example.com", port: 8443 });
   expect(parseAllowRule.bind(undefined, "[::1]:443")).toThrow("not a host name");
 }
 

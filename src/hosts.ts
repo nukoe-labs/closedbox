@@ -11,11 +11,12 @@ export interface AllowRule {
 
 const HOST_NAME = /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u;
 const HIGHEST_PORT = 65_535;
+const DECIMAL_DIGITS = /^\d+$/u;
 
-/** Reads a port written as text and checks that it is a valid TCP port. */
+/** Reads a port written as text and checks that it is a valid TCP port: decimal digits only, so 1e3 or 0x1bb are not ports. */
 function readPort(text: string, entry: string): number {
   const port = Number(text);
-  const isValidPort = Number.isInteger(port) && port >= 1 && port <= HIGHEST_PORT;
+  const isValidPort = DECIMAL_DIGITS.test(text) && port >= 1 && port <= HIGHEST_PORT;
   if (!isValidPort) {
     throw new RangeError(`"${entry}" has a wrong port: use a number from 1 to 65535.`);
   }
