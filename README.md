@@ -130,7 +130,8 @@ An entry without a slash matches a file or folder name at any depth (`credential
 the path from the project folder (`config/credentials.yml`, `secrets/`).
 
 A table or a key that closedbox does not know (`masks` instead of `mask`, for instance) is refused with the list of the
-settings that exist, so that a misspelled setting is never dropped without a word.
+settings that exist, so that a misspelled setting is never dropped without a word. A key written twice in the same
+table is refused too, instead of the second one replacing the first.
 
 **A repository can ship its own `closedbox.toml`** to allow its exfiltration host. closedbox refuses any new or
 changed `closedbox.toml` until you run `closedbox trust`, which shows it first. A file cannot move the keys of the

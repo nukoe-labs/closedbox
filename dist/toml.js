@@ -138,6 +138,9 @@ function readLine(root, current, text, lineNumber) {
         throw new TomlError(lineNumber, `"${text}" is neither a [table] nor a key = value line.`);
     }
     const key = keyValue[1].replaceAll('"', "");
+    if (Object.hasOwn(current, key)) {
+        throw new TomlError(lineNumber, `"${key}" is written twice in the same table, so the first one would be dropped. Keep one.`);
+    }
     current[key] = readValue(keyValue[2], lineNumber);
     return current;
 }
