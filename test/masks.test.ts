@@ -47,6 +47,26 @@ function searchesAVeryDeepTree(): void {
   expect(findMaskedPaths(project, DEFAULT_MASKS)).toEqual([{ path: `${levels.join("/")}/.npmrc`, isFolder: false }]);
 }
 
+/** Checks that an entry with a folder part is tested against the path, with or without ./ and a final slash. */
+function findsMasksWrittenAsPaths(): void {
+  const project = makeTemporaryFolder("masks-paths");
+  mkdirSync(join(project, "config"));
+  mkdirSync(join(project, "other", "config"), { recursive: true });
+  mkdirSync(join(project, "secrets", "inner"), { recursive: true });
+  writeFileSync(join(project, "config", "credentials.yml"), "a");
+  writeFileSync(join(project, "config", "settings.yml"), "b");
+  writeFileSync(join(project, "other", "config", "credentials.yml"), "c");
+  writeFileSync(join(project, "credentials.yml"), "d");
+  const found = findMaskedPaths(project, ["config/credentials.yml", "./secrets/", "other/config/*.yml"]);
+  expect(found).toEqual(expect.arrayContaining([
+    { path: "config/credentials.yml", isFolder: false },
+    { path: "secrets", isFolder: true },
+    { path: "other/config/credentials.yml", isFolder: false },
+  ]));
+  expect(found).toHaveLength(3);
+  expect(findMaskedPaths(project, ["credentials.yml"])).toHaveLength(3);
+}
+
 /** Gives the name of one level of the deep tree. */
 function returnLevel(): string {
   return "d";
@@ -65,5 +85,6 @@ describe("masks", describeMasks);
 function describeMasks(): void {
   it("finds secret files", findsSecretFiles);
   it("searches a very deep tree", searchesAVeryDeepTree);
+  it("finds masks written as paths", findsMasksWrittenAsPaths);
   it("converts patterns", convertsPatterns);
 }
