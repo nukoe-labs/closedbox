@@ -48,6 +48,14 @@ function refusesWrongLines(): void {
   expect(parseToml.bind(undefined, "a = [1]\n[a.b]")).toThrow("already a value");
 }
 
+/** Checks that a key written twice in one table is refused with the line of the second one, and that the same key in two tables is fine. */
+function refusesAKeyWrittenTwice(): void {
+  expect(parseToml.bind(undefined, 'mask = ["a"]\n\nmask = ["b"]')).toThrow('line 3: "mask" is written twice');
+  expect(parseToml.bind(undefined, '[files]\nmask = ["a"]\n[x]\n[files]\nmask = ["b"]')).toThrow("line 5");
+  expect(parseToml.bind(undefined, '"a" = 1\na = 2')).toThrow("written twice");
+  expect(parseToml('[files]\nmask = ["a"]\n[network]\nmask = ["b"]')).toEqual({ files: { mask: ["a"] }, network: { mask: ["b"] } });
+}
+
 describe("toml", describeToml);
 
 /** Groups the TOML tests. */
@@ -55,4 +63,5 @@ function describeToml(): void {
   it("reads the supported subset", readsTheSupportedSubset);
   it("keeps quotes inside texts", keepsQuotesInsideTexts);
   it("refuses wrong lines", refusesWrongLines);
+  it("refuses a key written twice", refusesAKeyWrittenTwice);
 }
