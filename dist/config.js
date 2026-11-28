@@ -45,6 +45,17 @@ function readScalar(table, key, fallback) {
     }
     return value;
 }
+/** A memory limit as Docker and Podman read it: a number, with an optional unit b, k, m, g or t (4g, 512m, 1.5g). */
+const MEMORY_LIMIT = /^(\d+(?:\.\d+)?)(?:b|[kmgt]b?)?$/iu;
+/** Reads the memory limit of the box and refuses a value that the container runtime cannot read, or that means no limit. */
+function readMemory(table) {
+    const memory = readScalar(table, "memory", DEFAULT_FILE_CONFIG.memory);
+    const match = MEMORY_LIMIT.exec(memory);
+    if (match === null || Number(match[1]) === 0) {
+        throw new RangeError(`${CONFIG_FILE}: memory "${memory}" is not a limit: write a number above zero with an optional unit b, k, m, g or t, such as 4g or 512m.`);
+    }
+    return memory;
+}
 /** Reads one [secrets.NAME] table into a secret rule. */
 function readSecretRule(name, value) {
     if (typeof value !== "object" || Array.isArray(value)) {
@@ -111,7 +122,7 @@ export function readFileConfig(text) {
         github: readScalar(network, "github", DEFAULT_FILE_CONFIG.github),
         mask: readTextList(files, "mask", DEFAULT_FILE_CONFIG.mask),
         scan: readScalar(scan, "wormsign", DEFAULT_FILE_CONFIG.scan),
-        memory: readScalar(container, "memory", DEFAULT_FILE_CONFIG.memory),
+        memory: readMemory(container),
         secrets: readSecrets(readTable(root, "secrets")),
     };
 }
