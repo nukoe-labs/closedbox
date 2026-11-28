@@ -47,6 +47,16 @@ function refusesWrongFiles(): void {
   expect(readFileConfig.bind(undefined, "[secrets.A]\nheader = \"x\"")).toThrow("needs a host");
 }
 
+/** Checks that a memory limit the container runtime cannot read, or that means no limit, is refused when the file is read. */
+function checksTheMemoryLimit(): void {
+  for (const memory of ["4g", "512m", "1.5G", "2048", "8gb", "100b", "1t"]) {
+    expect(readFileConfig(`[container]\nmemory = "${memory}"`).memory).toBe(memory);
+  }
+  for (const memory of ["lots", "4 g", "-1", "0", "0.0g", "g", "", "4gib", "1e3"]) {
+    expect(readFileConfig.bind(undefined, `[container]\nmemory = "${memory}"`)).toThrow(`memory "${memory}" is not a limit`);
+  }
+}
+
 /** Checks that a misspelled table or key is refused with the settings that exist, instead of being dropped. */
 function refusesUnknownSettings(): void {
   expect(readFileConfig.bind(undefined, "[files]\nmasks = [\"secrets.yml\"]")).toThrow("[files] has no setting called \"masks\". Known: mask.");
@@ -100,6 +110,7 @@ function describeConfig(): void {
   it("reads a complete file", readsACompleteFile);
   it("refuses wrong files", refusesWrongFiles);
   it("refuses unknown settings", refusesUnknownSettings);
+  it("checks the memory limit", checksTheMemoryLimit);
   it("resolves session settings", resolvesSessionSettings);
   it("writes a file that reads back", writesAFileThatReadsBack);
   it("refuses an unknown agent", refusesAnUnknownAgent);
