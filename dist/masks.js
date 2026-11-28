@@ -7,6 +7,15 @@ export function patternToRegExp(pattern) {
     const escaped = pattern.replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*");
     return new RegExp(`^${escaped}$`, "u");
 }
+/**
+ * Compiles one mask entry. An entry with a folder part (config/credentials.yml, secrets/) is tested against the path
+ * from the project folder, without a leading ./ and a final slash; any other entry is tested against the name, at any depth.
+ */
+function compileMaskPattern(entry) {
+    const trimmed = entry.replace(/^\.\//u, "").replace(/\/+$/u, "");
+    const usesPath = trimmed.includes("/");
+    return { expression: patternToRegExp(trimmed), usesPath };
+}
 /** Reads the entries of a folder, or nothing when it cannot be read. */
 function readEntries(folder) {
     try {
@@ -16,13 +25,13 @@ function readEntries(folder) {
         return [];
     }
 }
-/** Tells whether a file name matches one of the patterns. */
-function matchesAny(patterns, name) {
-    return patterns.some(testName, name);
+/** Tells whether an entry, by its name or by its path, matches one of the patterns. */
+function matchesAny(patterns, name, relativePath) {
+    return patterns.some(testEntry.bind(undefined, name, relativePath));
 }
-/** Tests a name against one pattern. */
-function testName(pattern) {
-    return pattern.test(this);
+/** Tests the name and the path of an entry against one pattern. */
+function testEntry(name, relativePath, pattern) {
+    return pattern.expression.test(pattern.usesPath ? relativePath : name);
 }
 /**
  * Looks at one entry: records it when it matches, or returns the path of the folder to search next when it is a folder.
@@ -34,7 +43,7 @@ function visitEntry(patterns, found, relativeFolder, entry) {
     }
     const relativePath = relativeFolder === "" ? entry.name : `${relativeFolder}/${entry.name}`;
     const isFolder = entry.isDirectory();
-    if (matchesAny(patterns, entry.name)) {
+    if (matchesAny(patterns, entry.name, relativePath)) {
         found.push({ path: relativePath, isFolder });
         return undefined;
     }
@@ -56,7 +65,7 @@ function isFolderPath(path) {
  * so that a planted tree of nested folders cannot overflow the stack. Symbolic links are not followed.
  */
 export function findMaskedPaths(projectFolder, patterns) {
-    const compiled = patterns.map(patternToRegExp);
+    const compiled = patterns.map(compileMaskPattern);
     const found = [];
     const foldersToSearch = [""];
     for (const relativeFolder of foldersToSearch) {
