@@ -167,6 +167,16 @@ function injectsOnlyManagedHeaders(): void {
   expect(both).toEqual({ authorization: "Bearer tok" });
 }
 
+/** Checks that the secret is written exactly as it is, whatever it holds, and in every place of the template. */
+function writesTheSecretExactly(): void {
+  const rule: [string, { host: string; header: string; template: string }][] = [["KEY", { host: "h", header: "authorization", template: "Bearer {value}" }]];
+  for (const secret of ["ab$&cd", "ab$'cd", "ab$`cd", "ab$$cd", "$1"]) {
+    expect(injectSecrets({ authorization: "x" }, rule, { KEY: secret })).toEqual({ authorization: `Bearer ${secret}` });
+  }
+  const twice: [string, { host: string; header: string; template: string }][] = [["KEY", { host: "h", header: "authorization", template: "{value}:{value}" }]];
+  expect(injectSecrets({ authorization: "x" }, twice, { KEY: "k" })).toEqual({ authorization: "k:k" });
+}
+
 /** Checks that a host outside the allowlist is refused and recorded with the source port. */
 async function blocksAHostOutsideTheAllowlist(): Promise<void> {
   const proxy = await startProxy(makePolicy({}));
@@ -330,6 +340,7 @@ function describeProxy(): void {
   it("parses CONNECT targets", parsesConnectTargets);
   it("decides in both modes", decidesInBothModes);
   it("injects only managed headers", injectsOnlyManagedHeaders);
+  it("writes the secret exactly", writesTheSecretExactly);
   it("blocks a host outside the allowlist", blocksAHostOutsideTheAllowlist);
   it("injects the secret for the secret host", injectsTheSecretForTheSecretHost);
   it("refuses a host swap inside the tunnel", refusesAHostSwapInsideTheTunnel);

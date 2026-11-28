@@ -42,7 +42,7 @@ export function injectSecrets(headers, rules, secretValues) {
     for (const [name, rule] of rules) {
         const value = secretValues[name];
         if (value !== undefined && headers[rule.header] !== undefined) {
-            result[rule.header] = rule.template.replace("{value}", value);
+            result[rule.header] = rule.template.split("{value}").join(value);
             managedHeaders.add(rule.header);
         }
     }
