@@ -87,6 +87,17 @@ function readHeaderName(name: string, header: string): string {
   return header.toLowerCase();
 }
 
+/** The place of the secret in a template: the proxy writes the real value where this stands. */
+const VALUE_PLACEHOLDER = "{value}";
+
+/** Reads the template of a secret rule and refuses one that has no place for the secret, which would never be sent. */
+function readTemplate(name: string, template: string): string {
+  if (!template.includes(VALUE_PLACEHOLDER)) {
+    throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] template "${template}" has no ${VALUE_PLACEHOLDER}, so the secret would never be sent: write it where the secret goes, such as Bearer ${VALUE_PLACEHOLDER}.`);
+  }
+  return template;
+}
+
 /** Reads one [secrets.NAME] table into a secret rule. */
 function readSecretRule(name: string, value: TomlValue): SecretRule {
   if (typeof value !== "object" || Array.isArray(value)) {
@@ -97,7 +108,7 @@ function readSecretRule(name: string, value: TomlValue): SecretRule {
     throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] needs a host.`);
   }
   const header = readHeaderName(name, readScalar(value, "header", "authorization"));
-  const template = readScalar(value, "template", "Bearer {value}");
+  const template = readTemplate(name, readScalar(value, "template", "Bearer {value}"));
   return { host: parseAllowRule(host).host, header, template };
 }
 

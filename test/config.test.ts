@@ -50,6 +50,11 @@ function refusesWrongFiles(): void {
     expect(readFileConfig.bind(undefined, text), header).toThrow("[secrets.A] header");
   }
   expect(readFileConfig(`[secrets.A]\nhost = "a.example"\nheader = "X-Api-Key"`).secrets.A?.header).toBe("x-api-key");
+  for (const template of ["Bearer", "Bearer {valeu}", "", "Bearer value", "{ value }"]) {
+    const text = `[secrets.A]\nhost = "a.example"\ntemplate = "${template}"`;
+    expect(readFileConfig.bind(undefined, text), template).toThrow("[secrets.A] template");
+  }
+  expect(readFileConfig(`[secrets.A]\nhost = "a.example"\ntemplate = "Token {value}"`).secrets.A?.template).toBe("Token {value}");
 }
 
 /** Checks that a memory limit the container runtime cannot read, or that means no limit, is refused when the file is read. */
