@@ -83,6 +83,27 @@ function canonicalIpv6(address: string): string {
   }
 }
 
+/** The prefix of the NAT64 addresses (RFC 6052), which carry an IPv4 address in their last 32 bits. */
+const NAT64_PREFIX = "64:ff9b::";
+
+/** The most that a NAT64 address can write after its prefix once canonical: two groups of four hexadecimal digits. */
+const NAT64_TAIL = /^(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4})?)?$/u;
+
+/** Returns the IPv4 address that a canonical NAT64 address carries, or undefined when the address is not a NAT64 one. */
+function embeddedIpv4(canonical: string): string | undefined {
+  if (!canonical.startsWith(NAT64_PREFIX)) {
+    return undefined;
+  }
+  const tail = canonical.slice(NAT64_PREFIX.length);
+  if (!NAT64_TAIL.test(tail)) {
+    return undefined;
+  }
+  const groups = tail === "" ? [] : tail.split(":");
+  const [high = "0", low = "0"] = groups.length === 1 ? ["0", ...groups] : groups;
+  const value = Number.parseInt(high, 16) * 0x1_0000 + Number.parseInt(low, 16);
+  return [value >>> 24, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff].join(".");
+}
+
 /**
  * Tells whether an IP address belongs to the computer, the local network or the container network,
  * which the proxy never reaches so that the agent cannot attack local services.
@@ -92,5 +113,10 @@ export function isPrivateAddress(address: string): boolean {
   if (isIP(lowerAddress) === 4) {
     return PRIVATE_IPV4.some(matchesPattern, lowerAddress);
   }
-  return PRIVATE_IPV6.some(matchesPattern, canonicalIpv6(lowerAddress));
+  const canonical = canonicalIpv6(lowerAddress);
+  const embedded = embeddedIpv4(canonical);
+  if (embedded !== undefined) {
+    return isPrivateAddress(embedded);
+  }
+  return PRIVATE_IPV6.some(matchesPattern, canonical);
 }
