@@ -56,6 +56,15 @@ function readMemory(table) {
     }
     return memory;
 }
+/** The characters of an HTTP header name (RFC 9110): a token, with no space, colon or line break. */
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
+/** Reads the header of a secret rule in lower case, and refuses a text that no HTTP request can carry as a header name. */
+function readHeaderName(name, header) {
+    if (!HEADER_NAME.test(header)) {
+        throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] header "${header}" is not an HTTP header name: write letters, digits and dashes only, such as authorization or x-api-key.`);
+    }
+    return header.toLowerCase();
+}
 /** The place of the secret in a template: the proxy writes the real value where this stands. */
 const VALUE_PLACEHOLDER = "{value}";
 /** Reads the template of a secret rule and refuses one that has no place for the secret, which would never be sent. */
@@ -74,7 +83,7 @@ function readSecretRule(name, value) {
     if (host === "") {
         throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] needs a host.`);
     }
-    const header = readScalar(value, "header", "authorization").toLowerCase();
+    const header = readHeaderName(name, readScalar(value, "header", "authorization"));
     const template = readTemplate(name, readScalar(value, "template", "Bearer {value}"));
     return { host: parseAllowRule(host).host, header, template };
 }
