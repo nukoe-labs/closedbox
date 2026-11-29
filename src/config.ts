@@ -76,6 +76,17 @@ function readMemory(table: TomlTable): string {
   return memory;
 }
 
+/** The characters of an HTTP header name (RFC 9110): a token, with no space, colon or line break. */
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/u;
+
+/** Reads the header of a secret rule in lower case, and refuses a text that no HTTP request can carry as a header name. */
+function readHeaderName(name: string, header: string): string {
+  if (!HEADER_NAME.test(header)) {
+    throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] header "${header}" is not an HTTP header name: write letters, digits and dashes only, such as authorization or x-api-key.`);
+  }
+  return header.toLowerCase();
+}
+
 /** Reads one [secrets.NAME] table into a secret rule. */
 function readSecretRule(name: string, value: TomlValue): SecretRule {
   if (typeof value !== "object" || Array.isArray(value)) {
@@ -85,7 +96,7 @@ function readSecretRule(name: string, value: TomlValue): SecretRule {
   if (host === "") {
     throw new RangeError(`${CONFIG_FILE}: [secrets.${name}] needs a host.`);
   }
-  const header = readScalar(value, "header", "authorization").toLowerCase();
+  const header = readHeaderName(name, readScalar(value, "header", "authorization"));
   const template = readScalar(value, "template", "Bearer {value}");
   return { host: parseAllowRule(host).host, header, template };
 }
