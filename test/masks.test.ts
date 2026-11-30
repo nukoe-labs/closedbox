@@ -38,6 +38,38 @@ function findsSecretFiles(): void {
   expect(findMaskedPaths(join(project, "missing"), DEFAULT_MASKS)).toEqual([]);
 }
 
+/** Checks that a link named like a secret hides what it leads to inside the project, and is skipped when it leads elsewhere. */
+function masksWhatASecretLinkLeadsTo(): void {
+  const project = makeTemporaryFolder("masks-links");
+  const outside = makeTemporaryFolder("masks-links-outside");
+  mkdirSync(join(project, "config"));
+  mkdirSync(join(project, "secrets", "aws"), { recursive: true });
+  writeFileSync(join(project, "config", "production.env"), "TOKEN=abc");
+  writeFileSync(join(project, "secrets", "aws", "credentials"), "key");
+  writeFileSync(join(project, "notes.txt"), "not a secret");
+  writeFileSync(join(outside, "key"), "outside");
+  symlinkSync("config/production.env", join(project, ".env"));
+  symlinkSync("secrets/aws", join(project, ".aws"));
+  symlinkSync("../config/production.env", join(project, "secrets", "server.pem"));
+  symlinkSync(join(outside, "key"), join(project, "id_rsa"));
+  symlinkSync("missing.txt", join(project, ".env.local"));
+  symlinkSync("notes.txt", join(project, "readme-link"));
+  const found = findMaskedPaths(project, DEFAULT_MASKS);
+  expect(found).toHaveLength(2);
+  expect(found).toEqual(expect.arrayContaining([
+    { path: "config/production.env", isFolder: false },
+    { path: "secrets/aws", isFolder: true },
+  ]));
+}
+
+/** Checks that a link named like a secret, which leads to a file that is named like a secret too, lists that file once. */
+function listsALinkTargetOnce(): void {
+  const project = makeTemporaryFolder("masks-links-twice");
+  writeFileSync(join(project, ".env"), "A=1");
+  symlinkSync(".env", join(project, "copy.pem"));
+  expect(findMaskedPaths(project, DEFAULT_MASKS)).toEqual([{ path: ".env", isFolder: false }]);
+}
+
 /** Checks that a very deep tree of folders is searched to its end without recursion. */
 function searchesAVeryDeepTree(): void {
   const project = makeTemporaryFolder("masks-deep");
@@ -84,6 +116,8 @@ describe("masks", describeMasks);
 /** Groups the mask tests. */
 function describeMasks(): void {
   it("finds secret files", findsSecretFiles);
+  it("hides what a link named like a secret leads to inside the project", masksWhatASecretLinkLeadsTo);
+  it("lists the target of a link once when it is named like a secret too", listsALinkTargetOnce);
   it("searches a very deep tree", searchesAVeryDeepTree);
   it("finds masks written as paths", findsMasksWrittenAsPaths);
   it("converts patterns", convertsPatterns);
