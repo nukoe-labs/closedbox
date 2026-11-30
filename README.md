@@ -107,7 +107,8 @@ A full settings file looks like this:
 ```toml
 [network]
 # Hosts allowed on top of the agent profile and the package registries.
-allow = ["api.stripe.com", "*.supabase.co", "staging.example.com:8443"]
+# An IPv6 address is written bare ("2001:db8::1") or in brackets with an optional port ("[2001:db8::1]:8443").
+allow = ["api.stripe.com", "*.supabase.co", "staging.example.com:8443", "[2001:db8::1]:8443"]
 # Set to true to allow git clone, git fetch and downloads from GitHub.
 github = false
 

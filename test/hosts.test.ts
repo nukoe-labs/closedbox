@@ -22,7 +22,25 @@ function refusesWrongRules(): void {
   expect(parseAllowRule.bind(undefined, "example.com:8 0")).toThrow("wrong port");
   expect(parseAllowRule.bind(undefined, "example.com:")).toThrow("wrong port");
   expect(parseAllowRule("example.com:08443")).toEqual({ host: "example.com", port: 8443 });
-  expect(parseAllowRule.bind(undefined, "[::1]:443")).toThrow("not a host name");
+  expect(parseAllowRule.bind(undefined, "[example.com]:443")).toThrow("not a host name");
+  expect(parseAllowRule.bind(undefined, "[2001:db8::1")).toThrow("not a host name");
+  expect(parseAllowRule.bind(undefined, "[2001:db8::1]:0")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "[2001:db8::1]:x")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "2001:db8::1::")).toThrow("wrong port");
+}
+
+/** Checks that an IPv6 address is read as an address, bare or in brackets with an optional port, and never split into host and port. */
+function readsIpv6Rules(): void {
+  expect(parseAllowRule("2001:db8::1:2")).toEqual({ host: "2001:db8::1:2", port: 443 });
+  expect(parseAllowRule("2001:db8::1")).toEqual({ host: "2001:db8::1", port: 443 });
+  expect(parseAllowRule("[2001:db8::1]")).toEqual({ host: "2001:db8::1", port: 443 });
+  expect(parseAllowRule("[2001:db8::1]:8443")).toEqual({ host: "2001:db8::1", port: 8443 });
+  expect(parseAllowRule(" [2001:DB8:0::1]:8443 ")).toEqual({ host: "2001:db8::1", port: 8443 });
+  expect(parseAllowRule("[::1]:443")).toEqual({ host: "::1", port: 443 });
+  const rules = [parseAllowRule("[2001:db8::1:2]:8443")];
+  expect(isAllowed(rules, "[2001:DB8:0:0:0:0:1:2]", 8443)).toBe(true);
+  expect(isAllowed(rules, "2001:db8::1", 2)).toBe(false);
+  expect(isAllowed(rules, "2001:db8::1:2", 443)).toBe(false);
 }
 
 /** Checks exact names, wildcard domains, ports and look-alike domains. */
@@ -53,6 +71,7 @@ describe("hosts", describeHosts);
 function describeHosts(): void {
   it("reads allow rules", readsAllowRules);
   it("refuses wrong rules", refusesWrongRules);
+  it("reads IPv6 addresses as addresses, not as a host and a port", readsIpv6Rules);
   it("matches hosts", matchesHosts);
   it("recognizes private addresses", recognizesPrivateAddresses);
 }
