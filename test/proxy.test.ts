@@ -278,7 +278,7 @@ async function tunnelsToAnAllowedHostAndRefusesPrivateAddresses(): Promise<void>
   closedPort.server.close();
 }
 
-/** Checks plain HTTP: allowed, refused, not absolute, private, audit, and an unreachable host. */
+/** Checks plain HTTP: allowed, refused, not absolute, not a valid URL, private, audit, and an unreachable host. */
 async function handlesPlainHttp(): Promise<void> {
   const proxy = await startProxy(makePolicy({}));
   const allowed = await sendPlain(proxy.port, `http://127.0.0.1:${state.plainPort}/path?q=1`);
@@ -286,6 +286,10 @@ async function handlesPlainHttp(): Promise<void> {
   expect(JSON.parse(allowed.body).headers["proxy-connection"]).toBeUndefined();
   expect((await sendPlain(proxy.port, "http://evil.example/")).status).toBe(403);
   expect((await sendPlain(proxy.port, "/relative")).status).toBe(400);
+  for (const invalid of ["http://[bad/", "http://a:99999/", "http://"]) {
+    expect((await sendPlain(proxy.port, invalid)).status).toBe(400);
+  }
+  expect((await sendPlain(proxy.port, `http://127.0.0.1:${state.plainPort}/still-up`)).status).toBe(200);
   const strict = await startProxy(makePolicy({ allowPrivate: false }));
   expect((await sendPlain(strict.port, `http://localhost:${state.plainPort}/`)).status).toBe(403);
   const audit = await startProxy(makePolicy({ mode: "audit", allow: [] }));

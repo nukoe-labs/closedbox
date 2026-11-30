@@ -200,9 +200,9 @@ function handlePlainRequest(options, request, response) {
     }
     void forwardPlainRequest(options, request, response, { url, port });
 }
-/** Reads an absolute http:// URL, or returns undefined for anything else. */
+/** Reads an absolute http:// URL, or returns undefined for anything else, including a text that is not a valid URL. */
 function readAbsoluteUrl(text) {
-    if (!text.startsWith("http://")) {
+    if (!text.startsWith("http://") || !URL.canParse(text)) {
         return undefined;
     }
     return new URL(text);
