@@ -13,17 +13,33 @@ function readPort(text, entry) {
     }
     return port;
 }
-/** Reads one allowlist entry such as "registry.npmjs.org", "*.github.com" or "example.com:8443". */
+/** The written form of an IPv6 address in brackets with an optional port, such as [2001:db8::1]:8443. */
+const BRACKETED_HOST = /^\[([^\]]*)\](?::(.*))?$/u;
+/** Reads the entry of an IPv6 address, bare or in brackets with an optional port, or returns undefined for any other entry. */
+function parseIpv6Rule(lowerEntry, entry) {
+    const bracketed = BRACKETED_HOST.exec(lowerEntry);
+    const address = bracketed === null ? lowerEntry : bracketed[1];
+    if (isIP(address) !== 6) {
+        return undefined;
+    }
+    const portText = bracketed?.[2];
+    return { host: canonicalIpv6(address), port: portText === undefined ? DEFAULT_PORT : readPort(portText, entry) };
+}
+/** Reads one allowlist entry such as "registry.npmjs.org", "*.github.com", "example.com:8443" or "[2001:db8::1]:8443". */
 export function parseAllowRule(entry) {
     const lowerEntry = entry.trim().toLowerCase();
     if (lowerEntry.includes("/")) {
         throw new RangeError(`"${entry}" is an address: give the host name only, for example example.com.`);
     }
+    const ipv6Rule = parseIpv6Rule(lowerEntry, entry);
+    if (ipv6Rule !== undefined) {
+        return ipv6Rule;
+    }
     const separator = lowerEntry.lastIndexOf(":");
-    const hasPort = separator > 0 && !lowerEntry.includes("]");
+    const hasPort = separator > 0;
     const host = hasPort ? lowerEntry.slice(0, separator) : lowerEntry;
     const port = hasPort ? readPort(lowerEntry.slice(separator + 1), entry) : DEFAULT_PORT;
-    const isValidHost = HOST_NAME.test(host) || isIP(host) !== 0;
+    const isValidHost = HOST_NAME.test(host) || isIP(host) === 4;
     if (!isValidHost) {
         throw new RangeError(`"${entry}" is not a host name, a *.domain pattern or an IP address.`);
     }
@@ -47,10 +63,11 @@ export function isAllowed(rules, host, port) {
     }
     return false;
 }
-/** Writes a host name in lower case, without a final dot and without the brackets of an IPv6 address. */
+/** Writes a host name in lower case, without a final dot, and an IPv6 address in its short canonical form without brackets. */
 export function normalizeHost(host) {
     const lowerHost = host.toLowerCase().replace(/\.$/u, "");
-    return lowerHost.replace(/^\[(.*)\]$/u, "$1");
+    const withoutBrackets = lowerHost.replace(/^\[(.*)\]$/u, "$1");
+    return isIP(withoutBrackets) === 6 ? canonicalIpv6(withoutBrackets) : withoutBrackets;
 }
 const PRIVATE_IPV4 = [/^10\./u, /^127\./u, /^0\./u, /^169\.254\./u, /^192\.168\./u, /^172\.(?:1[6-9]|2\d|3[01])\./u, /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./u];
 const PRIVATE_IPV6 = [/^::1?$/u, /^f[cd]/u, /^fe[89ab]/u, /^::ffff:/u];
