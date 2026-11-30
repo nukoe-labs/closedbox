@@ -130,6 +130,8 @@ template = "Bearer {value}"
 An entry without a slash matches a file or folder name at any depth (`credentials.yml`); an entry with a slash matches
 the path from the project folder (`config/credentials.yml`, `secrets/`).
 
+A symbolic link whose name matches hides what it leads to when that is inside the project folder (`.env` linked to `config/production.env` hides `config/production.env`); a link to anywhere else is skipped, since the container cannot follow it.
+
 A table or a key that closedbox does not know (`masks` instead of `mask`, for instance) is refused with the list of the
 settings that exist, so that a misspelled setting is never dropped without a word. A key written twice in the same
 table is refused too, instead of the second one replacing the first.

@@ -9,6 +9,6 @@ export declare function patternToRegExp(pattern: string): RegExp;
 /**
  * Finds the files and folders of the project whose name matches one of the mask patterns, at any depth: a secret kept
  * in a deep folder is as readable as one at the root. The folders are searched one after the other, without recursion,
- * so that a planted tree of nested folders cannot overflow the stack. Symbolic links are not followed.
+ * so that a planted tree of nested folders cannot overflow the stack. Symbolic links are not followed, but the target of one named like a secret is masked.
  */
 export declare function findMaskedPaths(projectFolder: string, patterns: string[]): MaskedPath[];
