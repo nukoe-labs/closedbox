@@ -4,7 +4,7 @@ export interface MaskedPath {
     path: string;
     isFolder: boolean;
 }
-/** Turns a pattern with * into a regular expression that matches a whole file name. */
+/** Turns a pattern with * into a regular expression that matches a whole file name, whatever the case of its letters. */
 export declare function patternToRegExp(pattern: string): RegExp;
 /**
  * Finds the files and folders of the project whose name matches one of the mask patterns, at any depth: a secret kept
