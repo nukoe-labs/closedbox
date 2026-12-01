@@ -99,6 +99,23 @@ function findsMasksWrittenAsPaths(): void {
   expect(findMaskedPaths(project, ["credentials.yml"])).toHaveLength(3);
 }
 
+/** Checks that a secret is hidden whatever the case of its name, at the root and in a folder, and that other names are left alone. */
+function findsSecretFilesWhateverTheCase(): void {
+  const project = makeTemporaryFolder("masks-case");
+  mkdirSync(join(project, "app"));
+  writeFileSync(join(project, "UPPER.PEM"), "key");
+  writeFileSync(join(project, "api.KEY"), "key");
+  writeFileSync(join(project, "app", "Mixed.Key"), "key");
+  writeFileSync(join(project, "README.md"), "# readme");
+  const found = findMaskedPaths(project, DEFAULT_MASKS);
+  expect(found).toEqual(expect.arrayContaining([
+    { path: "UPPER.PEM", isFolder: false },
+    { path: "api.KEY", isFolder: false },
+    { path: "app/Mixed.Key", isFolder: false },
+  ]));
+  expect(found).toHaveLength(3);
+}
+
 /** Gives the name of one level of the deep tree. */
 function returnLevel(): string {
   return "d";
@@ -109,6 +126,9 @@ function convertsPatterns(): void {
   expect(patternToRegExp(".env.*").test(".env.local")).toBe(true);
   expect(patternToRegExp(".env.*").test("xenv.local")).toBe(false);
   expect(patternToRegExp("id_rsa*").test("id_rsa.pub")).toBe(true);
+  expect(patternToRegExp("*.pem").test("SERVER.PEM")).toBe(true);
+  expect(patternToRegExp(".env.*").test(".ENV.Local")).toBe(true);
+  expect(patternToRegExp("*.pem").test("server.pem.bak")).toBe(false);
 }
 
 describe("masks", describeMasks);
@@ -116,6 +136,7 @@ describe("masks", describeMasks);
 /** Groups the mask tests. */
 function describeMasks(): void {
   it("finds secret files", findsSecretFiles);
+  it("finds secret files whatever the case of their name", findsSecretFilesWhateverTheCase);
   it("hides what a link named like a secret leads to inside the project", masksWhatASecretLinkLeadsTo);
   it("lists the target of a link once when it is named like a secret too", listsALinkTargetOnce);
   it("searches a very deep tree", searchesAVeryDeepTree);
