@@ -55,6 +55,9 @@ export function parseAllowRule(entry: string): AllowRule {
   if (!isValidHost) {
     throw new RangeError(`"${entry}" is not a host name, a *.domain pattern or an IP address.`);
   }
+  if (host.startsWith("*.") && !host.includes(".", 2)) {
+    throw new RangeError(`"${entry}" would allow every site under .${host.slice(2)}: give a domain below it, for example *.example.${host.slice(2)}.`);
+  }
   return { host, port };
 }
 

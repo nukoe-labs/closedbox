@@ -27,6 +27,9 @@ function refusesWrongRules(): void {
   expect(parseAllowRule.bind(undefined, "[2001:db8::1]:0")).toThrow("wrong port");
   expect(parseAllowRule.bind(undefined, "[2001:db8::1]:x")).toThrow("wrong port");
   expect(parseAllowRule.bind(undefined, "2001:db8::1::")).toThrow("wrong port");
+  expect(parseAllowRule.bind(undefined, "*.com")).toThrow("every site under .com");
+  expect(parseAllowRule.bind(undefined, " *.COM:8443 ")).toThrow("every site under .com");
+  expect(parseAllowRule("*.example.com")).toEqual({ host: "*.example.com", port: 443 });
 }
 
 /** Checks that an IPv6 address is read as an address, bare or in brackets with an optional port, and never split into host and port. */
