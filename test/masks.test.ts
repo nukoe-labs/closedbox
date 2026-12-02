@@ -131,6 +131,24 @@ function convertsPatterns(): void {
   expect(patternToRegExp("*.pem").test("server.pem.bak")).toBe(false);
 }
 
+/** Checks that a leading slash anchors an entry to the project folder, as in a .gitignore, instead of matching nothing. */
+function anchorsAMaskWithALeadingSlash(): void {
+  const project = makeTemporaryFolder("masks-slash");
+  mkdirSync(join(project, "config"));
+  mkdirSync(join(project, "secrets"));
+  mkdirSync(join(project, "app", "secrets"), { recursive: true });
+  writeFileSync(join(project, "config", "credentials.yml"), "a");
+  writeFileSync(join(project, "app", "secrets", "key"), "b");
+  const found = findMaskedPaths(project, ["/config/credentials.yml", "/secrets/", "//app/secrets"]);
+  expect(found).toEqual(expect.arrayContaining([
+    { path: "config/credentials.yml", isFolder: false },
+    { path: "secrets", isFolder: true },
+    { path: "app/secrets", isFolder: true },
+  ]));
+  expect(found).toHaveLength(3);
+  expect(findMaskedPaths(project, ["/credentials.yml"])).toEqual([]);
+}
+
 describe("masks", describeMasks);
 
 /** Groups the mask tests. */
@@ -141,5 +159,6 @@ function describeMasks(): void {
   it("lists the target of a link once when it is named like a secret too", listsALinkTargetOnce);
   it("searches a very deep tree", searchesAVeryDeepTree);
   it("finds masks written as paths", findsMasksWrittenAsPaths);
+  it("anchors a mask with a leading slash to the project folder", anchorsAMaskWithALeadingSlash);
   it("converts patterns", convertsPatterns);
 }
