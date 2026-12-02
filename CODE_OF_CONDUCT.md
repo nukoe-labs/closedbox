@@ -6,5 +6,5 @@ In short: be respectful, assume good faith, and never publish a victim's secret,
 an issue, a pull request or a discussion.
 
 To report unacceptable behavior, use the contact form at https://nukoe.com or a
-[private report](https://github.com/nukoe-labs/wormsign/security/advisories/new). Reports are read by the maintainers
+[private report](https://github.com/nukoe-labs/closedbox/security/advisories/new). Reports are read by the maintainers
 only and answered within 3 working days.

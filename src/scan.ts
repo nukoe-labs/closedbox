@@ -1,4 +1,4 @@
-import { formatText, isWormSign, scanDirectory } from "wormsign";
+import { formatText, isWormSign, scanDirectory } from "@mikeftv/wormsign";
 
 /** What the wormsign scan found before the start. */
 export interface ScanOutcome {
