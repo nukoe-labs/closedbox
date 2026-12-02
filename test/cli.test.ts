@@ -42,6 +42,12 @@ function readsTheCommandLine(): void {
 /** Checks the refused command lines. */
 function refusesWrongCommandLines(): void {
   expect(parseCommandLine.bind(undefined, ["cursor"], "/w")).toThrow('"cursor" is not a closedbox command. Start with: closedbox claude, closedbox codex or closedbox shell');
+  for (const command of ["init", "trust", "watch", "clean"]) {
+    expect(parseCommandLine.bind(undefined, [command, "--all"], "/w")).toThrow(`closedbox ${command} takes no other word, but "--all" comes after it. Run: closedbox ${command} --help`);
+    expect(parseCommandLine([command], "/w").command).toBe(command);
+    expect(parseCommandLine([command, "--help"], "/w").command).toBe("help");
+    expect(parseCommandLine([command, "--project", "/p"], "/w")).toEqual({ command, projectFolder: "/p" });
+  }
   expect(parseCommandLine.bind(undefined, ["clude"], "/w")).toThrow("Did you mean: closedbox claude");
   expect(parseCommandLine.bind(undefined, ["iint"], "/w")).toThrow("Did you mean: closedbox init");
   expect(parseCommandLine.bind(undefined, ["audit"], "/w")).toThrow("audit needs an assistant to start, for example: closedbox audit claude");
