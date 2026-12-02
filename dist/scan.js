@@ -1,4 +1,4 @@
-import { formatText, isWormSign, scanDirectory } from "wormsign";
+import { formatText, isWormSign, scanDirectory } from "@mikeftv/wormsign";
 /** Scans the project folder with wormsign, the same rules as the GitHub scan, before any agent opens it. */
 export async function scanProject(projectFolder, useColor) {
     const findings = await scanDirectory(projectFolder);

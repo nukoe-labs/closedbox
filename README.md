@@ -17,12 +17,11 @@ You need [Node.js](https://nodejs.org) 20 or later and [Docker](https://www.dock
 
 ```sh
 cd my-project
-pnpm --config.block-exotic-subdeps=false dlx github:nukoe-labs/closedbox claude
+pnpm dlx github:nukoe-labs/closedbox claude
 ```
 
-closedbox is not on the npm registry yet, and it depends on
-[wormsign](https://github.com/nukoe-labs/wormsign) straight from GitHub, which pnpm blocks unless the option above is
-given for this run. `npx` from GitHub does not work.
+closedbox is not on the npm registry yet: this command runs the build committed in this repository.
+`npx` from GitHub does not work.
 
 That is all. The first start takes about a minute, to prepare the box. Then Claude Code opens as usual, inside it.
 Use `codex` instead of `claude` for Codex.
@@ -212,7 +211,7 @@ The unit tests cover 100 % of lines, branches and functions, including the proxy
 
 ## Part of a series
 
-- [wormsign](https://github.com/nukoe-labs/wormsign) finds agent worms in a GitHub account or a local folder.
+- [wormsign](https://github.com/MikeFTV/wormsign) finds agent worms in a GitHub account or a local folder.
 - [awesome-coding-agent-security](https://github.com/nukoe-labs/awesome-coding-agent-security) lists attacks,
   advisories and defenses for coding agents.
 

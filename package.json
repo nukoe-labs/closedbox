@@ -44,7 +44,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "wormsign": "https://codeload.github.com/nukoe-labs/wormsign/tar.gz/e30252567ffabbbba0e578fb221a6488c7c190a2"
+    "@mikeftv/wormsign": "^1.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

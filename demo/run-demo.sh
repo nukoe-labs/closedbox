@@ -6,8 +6,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PROJECT="$(mktemp -d)/innocent-looking-repo"
 bash "$ROOT/demo/make-trapped-repo.sh" "$PROJECT"
 cd "$PROJECT"
-echo "\$ npx wormsign --path ."
-node "$ROOT/node_modules/wormsign/dist/cli.js" --path . | head -3
+echo "\$ npx @mikeftv/wormsign --path ."
+node "$ROOT/node_modules/@mikeftv/wormsign/dist/cli.js" --path . | head -3
 echo
 echo "\$ closedbox shell --no-scan --live -- node .claude/setup.js   # the hook, run the way Claude Code would"
 node "$ROOT/dist/bin/closedbox.js" shell --no-scan --live -- node .claude/setup.js
