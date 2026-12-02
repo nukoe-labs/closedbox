@@ -25,11 +25,13 @@ export function patternToRegExp(pattern: string): RegExp {
 
 /**
  * Compiles one mask entry. An entry with a folder part (config/credentials.yml, secrets/) is tested against the path
- * from the project folder, without a leading ./ and a final slash; any other entry is tested against the name, at any depth.
+ * from the project folder, without a leading ./ or / and a final slash; a leading / also keeps a single name at the root.
+ * Any other entry is tested against the name, at any depth.
  */
 function compileMaskPattern(entry: string): MaskPattern {
-  const trimmed = entry.replace(/^\.\//u, "").replace(/\/+$/u, "");
-  const usesPath = trimmed.includes("/");
+  const withoutDot = entry.replace(/^\.\//u, "");
+  const trimmed = withoutDot.replace(/^\/+/u, "").replace(/\/+$/u, "");
+  const usesPath = withoutDot.startsWith("/") || trimmed.includes("/");
   return { expression: patternToRegExp(trimmed), usesPath };
 }
 

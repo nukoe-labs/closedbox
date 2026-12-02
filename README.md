@@ -129,7 +129,7 @@ template = "Bearer {value}"
 ```
 
 An entry without a slash matches a file or folder name at any depth (`credentials.yml`); an entry with a slash matches
-the path from the project folder (`config/credentials.yml`, `secrets/`).
+the path from the project folder (`config/credentials.yml`, `secrets/`). A leading slash (`/config/credentials.yml`, `/credentials.yml`) anchors the entry to the project folder, as in a `.gitignore`.
 
 A symbolic link whose name matches hides what it leads to when that is inside the project folder (`.env` linked to `config/production.env` hides `config/production.env`); a link to anywhere else is skipped, since the container cannot follow it.
 
