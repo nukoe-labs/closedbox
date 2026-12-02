@@ -17,8 +17,12 @@ You need [Node.js](https://nodejs.org) 20 or later and [Docker](https://www.dock
 
 ```sh
 cd my-project
-npx github:nukoe-labs/closedbox claude
+pnpm --config.block-exotic-subdeps=false dlx github:nukoe-labs/closedbox claude
 ```
+
+closedbox is not on the npm registry yet, and it depends on
+[wormsign](https://github.com/nukoe-labs/wormsign) straight from GitHub, which pnpm blocks unless the option above is
+given for this run. `npx` from GitHub does not work.
 
 That is all. The first start takes about a minute, to prepare the box. Then Claude Code opens as usual, inside it.
 Use `codex` instead of `claude` for Codex.
