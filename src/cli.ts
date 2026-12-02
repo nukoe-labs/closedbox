@@ -182,6 +182,9 @@ export function parseCommandLine(argumentsList: string[], workingFolder: string)
     return { command: "version", projectFolder: reading.projectFolder };
   }
   if (SIMPLE_COMMANDS.has(first)) {
+    if (rest.length > 0) {
+      throw new RangeError(`closedbox ${first} takes no other word, but "${rest[0] as string}" comes after it. Run: closedbox ${first} --help`);
+    }
     return { command: first as "init", projectFolder: reading.projectFolder };
   }
   const isAudit = first === "audit";
