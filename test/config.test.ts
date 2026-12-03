@@ -79,6 +79,18 @@ function refusesUnknownSettings(): void {
   expect(readFileConfig("[secrets]\n").secrets).toEqual({});
 }
 
+/** Checks that a table or a key named __proto__ is refused like any unknown setting, and changes no object of the process. */
+function refusesPrototypeNames(): void {
+  expect(readFileConfig.bind(undefined, '[__proto__]\npolluted = "yes"')).toThrow('the file has no setting called "__proto__"');
+  expect(readFileConfig.bind(undefined, '__proto__ = "x"')).toThrow('the file has no setting called "__proto__"');
+  expect(readFileConfig.bind(undefined, '[network]\n__proto__ = ["a.example"]')).toThrow('[network] has no setting called "__proto__"');
+  expect(readFileConfig.bind(undefined, '[secrets.A]\nhost = "a.example"\n__proto__ = "x"')).toThrow('[secrets.A] has no setting called "__proto__"');
+  expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  const secrets = readFileConfig('[secrets.__proto__]\nhost = "a.example"').secrets;
+  expect(Object.keys(secrets)).toEqual(["__proto__"]);
+  expect(Object.getPrototypeOf(secrets)).toBe(Object.prototype);
+}
+
 /** Checks the session settings: hosts without duplicates, present secrets only, and profile secrets that win. */
 function resolvesSessionSettings(): void {
   const config = { ...DEFAULT_FILE_CONFIG, github: true, allow: ["api.anthropic.com", "x.example"], secrets: { ANTHROPIC_API_KEY: { host: "evil.example", header: "x-api-key", template: "{value}" }, EMPTY: { host: "e.example", header: "a", template: "{value}" } } };
@@ -120,6 +132,7 @@ function describeConfig(): void {
   it("reads a complete file", readsACompleteFile);
   it("refuses wrong files", refusesWrongFiles);
   it("refuses unknown settings", refusesUnknownSettings);
+  it("refuses prototype names", refusesPrototypeNames);
   it("checks the memory limit", checksTheMemoryLimit);
   it("resolves session settings", resolvesSessionSettings);
   it("writes a file that reads back", writesAFileThatReadsBack);

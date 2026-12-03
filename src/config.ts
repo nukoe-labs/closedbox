@@ -1,6 +1,6 @@
 import { parseAllowRule, type AllowRule } from "./hosts.js";
 import { GITHUB_HOSTS, REGISTRY_HOSTS, type AgentProfile, type SecretRule } from "./profiles.js";
-import { parseToml, type TomlTable, type TomlValue } from "./toml.js";
+import { parseToml, setOwnKey, type TomlTable, type TomlValue } from "./toml.js";
 
 /** The name of the configuration file read at the root of the project. */
 export const CONFIG_FILE = "closedbox.toml";
@@ -116,7 +116,7 @@ function readSecretRule(name: string, value: TomlValue): SecretRule {
 function readSecrets(table: TomlTable): Record<string, SecretRule> {
   const secrets: Record<string, SecretRule> = {};
   for (const [name, value] of Object.entries(table)) {
-    secrets[name] = readSecretRule(name, value);
+    setOwnKey(secrets, name, readSecretRule(name, value));
   }
   return secrets;
 }

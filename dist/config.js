@@ -1,6 +1,6 @@
 import { parseAllowRule } from "./hosts.js";
 import { GITHUB_HOSTS, REGISTRY_HOSTS } from "./profiles.js";
-import { parseToml } from "./toml.js";
+import { parseToml, setOwnKey } from "./toml.js";
 /** The name of the configuration file read at the root of the project. */
 export const CONFIG_FILE = "closedbox.toml";
 /** The files hidden from the agent by default, even inside the project folder. */
@@ -91,7 +91,7 @@ function readSecretRule(name, value) {
 function readSecrets(table) {
     const secrets = {};
     for (const [name, value] of Object.entries(table)) {
-        secrets[name] = readSecretRule(name, value);
+        setOwnKey(secrets, name, readSecretRule(name, value));
     }
     return secrets;
 }
