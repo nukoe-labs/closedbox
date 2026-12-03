@@ -17,20 +17,29 @@ function removeComment(line) {
         if (insideQuote === "" && character === "#") {
             return line.slice(0, index);
         }
-        insideQuote = updateQuoteState(insideQuote, character, line.charAt(index - 1));
+        insideQuote = updateQuoteState(insideQuote, line, index);
     }
     return line;
 }
-/** Tells which quote is open after reading one character, given the quote open before it. */
-function updateQuoteState(insideQuote, character, previousCharacter) {
-    const isQuote = character === '"' || character === "'";
-    if (!isQuote || previousCharacter === "\\") {
+/** Tells whether an odd number of backslashes comes right before a position, so that the character there is escaped. */
+function isEscaped(text, index) {
+    let backslashes = 0;
+    while (text.charAt(index - 1 - backslashes) === "\\") {
+        backslashes += 1;
+    }
+    return backslashes % 2 === 1;
+}
+/** Tells which quote is open after reading the character at a position, given the quote open before it. */
+function updateQuoteState(insideQuote, text, index) {
+    const character = text.charAt(index);
+    if (character !== '"' && character !== "'") {
         return insideQuote;
     }
     if (insideQuote === "") {
         return character;
     }
-    return insideQuote === character ? "" : insideQuote;
+    const isClosing = insideQuote === character && !(character === '"' && isEscaped(text, index));
+    return isClosing ? "" : insideQuote;
 }
 /** Reads a basic text between double quotes and resolves its escape sequences. */
 function readBasicString(text, lineNumber) {
@@ -53,7 +62,7 @@ function splitListItems(inside) {
             current = "";
             continue;
         }
-        insideQuote = updateQuoteState(insideQuote, character, inside.charAt(index - 1));
+        insideQuote = updateQuoteState(insideQuote, inside, index);
         current += character;
     }
     items.push(current);
