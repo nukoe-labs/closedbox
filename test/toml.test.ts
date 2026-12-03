@@ -58,10 +58,25 @@ function refusesAKeyWrittenTwice(): void {
 
 describe("toml", describeToml);
 
+/** Checks that a table or a key named like a property of every object stays an ordinary key of the file. */
+function keepsPrototypeNamesAsOrdinaryKeys(): void {
+  const tables = parseToml('[__proto__]\npolluted = "yes"\n[network.__proto__]\nalso = "yes"');
+  expect(Object.keys(tables)).toEqual(["__proto__", "network"]);
+  expect(Object.getOwnPropertyDescriptor(tables, "__proto__")?.value).toEqual({ polluted: "yes" });
+  expect(Object.keys(Object.getOwnPropertyDescriptor(tables, "network")?.value as object)).toEqual(["__proto__"]);
+  expect(Object.getPrototypeOf(tables)).toBe(Object.prototype);
+  expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  expect(({} as Record<string, unknown>).also).toBeUndefined();
+  expect(Object.keys(parseToml('__proto__ = "x"\nconstructor = 1'))).toEqual(["__proto__", "constructor"]);
+  expect(parseToml.bind(undefined, '__proto__ = "x"\n__proto__ = "y"')).toThrow('"__proto__" is written twice');
+  expect(parseToml.bind(undefined, '__proto__ = 1\n[__proto__]')).toThrow("already a value");
+}
+
 /** Groups the TOML tests. */
 function describeToml(): void {
   it("reads the supported subset", readsTheSupportedSubset);
   it("keeps quotes inside texts", keepsQuotesInsideTexts);
   it("refuses wrong lines", refusesWrongLines);
   it("refuses a key written twice", refusesAKeyWrittenTwice);
+  it("keeps prototype names as ordinary keys", keepsPrototypeNamesAsOrdinaryKeys);
 }

@@ -113,16 +113,24 @@ function readList(value: string, lineNumber: number): TomlValue[] {
   return values;
 }
 
+/**
+ * Sets a key of a table as an own property. A plain assignment to `__proto__` would replace the prototype of the
+ * table, or reach `Object.prototype` through a table of that name, instead of adding a key.
+ */
+export function setOwnKey<Value>(table: Record<string, Value>, key: string, value: Value): void {
+  Object.defineProperty(table, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 /** Returns the table at a dotted path, creating the missing tables on the way. */
 function openTable(root: TomlTable, path: string, lineNumber: number): TomlTable {
   let table = root;
   for (const rawPart of path.split(".")) {
     const part = rawPart.replaceAll('"', "");
-    const existing = table[part] ?? {};
+    const existing = Object.hasOwn(table, part) ? (table[part] as TomlValue) : {};
     if (typeof existing !== "object" || Array.isArray(existing)) {
       throw new TomlError(lineNumber, `"${part}" is already a value, it cannot become a table.`);
     }
-    table[part] = existing;
+    setOwnKey(table, part, existing);
     table = existing;
   }
   return table;
@@ -160,7 +168,7 @@ function readLine(root: TomlTable, current: TomlTable, text: string, lineNumber:
   if (Object.hasOwn(current, key)) {
     throw new TomlError(lineNumber, `"${key}" is written twice in the same table, so the first one would be dropped. Keep one.`);
   }
-  current[key] = readValue(keyValue[2] as string, lineNumber);
+  setOwnKey(current, key, readValue(keyValue[2] as string, lineNumber));
   return current;
 }
 

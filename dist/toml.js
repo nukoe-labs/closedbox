@@ -96,16 +96,23 @@ function readList(value, lineNumber) {
     }
     return values;
 }
+/**
+ * Sets a key of a table as an own property. A plain assignment to `__proto__` would replace the prototype of the
+ * table, or reach `Object.prototype` through a table of that name, instead of adding a key.
+ */
+export function setOwnKey(table, key, value) {
+    Object.defineProperty(table, key, { value, enumerable: true, writable: true, configurable: true });
+}
 /** Returns the table at a dotted path, creating the missing tables on the way. */
 function openTable(root, path, lineNumber) {
     let table = root;
     for (const rawPart of path.split(".")) {
         const part = rawPart.replaceAll('"', "");
-        const existing = table[part] ?? {};
+        const existing = Object.hasOwn(table, part) ? table[part] : {};
         if (typeof existing !== "object" || Array.isArray(existing)) {
             throw new TomlError(lineNumber, `"${part}" is already a value, it cannot become a table.`);
         }
-        table[part] = existing;
+        setOwnKey(table, part, existing);
         table = existing;
     }
     return table;
@@ -141,7 +148,7 @@ function readLine(root, current, text, lineNumber) {
     if (Object.hasOwn(current, key)) {
         throw new TomlError(lineNumber, `"${key}" is written twice in the same table, so the first one would be dropped. Keep one.`);
     }
-    current[key] = readValue(keyValue[2], lineNumber);
+    setOwnKey(current, key, readValue(keyValue[2], lineNumber));
     return current;
 }
 /**
