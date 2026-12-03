@@ -39,6 +39,16 @@ function keepsQuotesInsideTexts(): void {
   expect(parseToml("a = ['say \"x\"', \"y\"]")).toEqual({ a: ['say "x"', "y"] });
 }
 
+/** Checks that a quote after an even number of backslashes closes the text, and after an odd number does not. */
+function readsTextsThatEndWithABackslash(): void {
+  expect(parseToml('x = "C:\\\\" # comment')).toEqual({ x: "C:\\" });
+  expect(parseToml('x = ["a\\\\", "b"]')).toEqual({ x: ["a\\", "b"] });
+  expect(parseToml("x = 'C:\\' # comment")).toEqual({ x: "C:\\" });
+  expect(parseToml("x = ['a\\', 'b']")).toEqual({ x: ["a\\", "b"] });
+  expect(parseToml('x = "a\\\\\\" # c" # comment')).toEqual({ x: 'a\\" # c' });
+  expect(parseToml('x = "a\\" # c"')).toEqual({ x: 'a" # c' });
+}
+
 /** Checks that wrong lines are refused with their line number. */
 function refusesWrongLines(): void {
   expect(parseToml.bind(undefined, "\nnot a line")).toThrow("line 2");
@@ -62,6 +72,7 @@ describe("toml", describeToml);
 function describeToml(): void {
   it("reads the supported subset", readsTheSupportedSubset);
   it("keeps quotes inside texts", keepsQuotesInsideTexts);
+  it("reads texts that end with a backslash", readsTextsThatEndWithABackslash);
   it("refuses wrong lines", refusesWrongLines);
   it("refuses a key written twice", refusesAKeyWrittenTwice);
 }
