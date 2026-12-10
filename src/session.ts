@@ -91,7 +91,9 @@ function buildPlaceholders(settings: SessionSettings, environment: NodeJS.Proces
 async function prepareCertificates(context: Context, settings: SessionSettings, caFolder: string): Promise<Record<string, CertificatePair>> {
   const certificates: Record<string, CertificatePair> = {};
   for (const rule of Object.values(settings.secrets)) {
-    certificates[rule.host] ??= await ensureHostCertificate(context.runner, caFolder, rule.host);
+    if (!Object.hasOwn(certificates, rule.host)) {
+      certificates[rule.host] = await ensureHostCertificate(context.runner, caFolder, rule.host);
+    }
   }
   return certificates;
 }

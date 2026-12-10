@@ -49,7 +49,9 @@ function buildPlaceholders(settings, environment) {
 async function prepareCertificates(context, settings, caFolder) {
     const certificates = {};
     for (const rule of Object.values(settings.secrets)) {
-        certificates[rule.host] ??= await ensureHostCertificate(context.runner, caFolder, rule.host);
+        if (!Object.hasOwn(certificates, rule.host)) {
+            certificates[rule.host] = await ensureHostCertificate(context.runner, caFolder, rule.host);
+        }
     }
     return certificates;
 }

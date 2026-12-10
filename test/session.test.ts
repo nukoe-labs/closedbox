@@ -161,6 +161,19 @@ async function refusesAnUnapprovedConfig(): Promise<void> {
   await expect(launch(context, createOptions(project))).rejects.toThrow("closedbox trust");
 }
 
+/** Checks that a secret sent to a host named like an Object.prototype property still gets its certificate. */
+async function makesTheCertificateOfAPrototypeHostName(): Promise<void> {
+  const project = makeTemporaryFolder("project");
+  const toml = '[secrets.MY_KEY]\nhost = "constructor"\n[secrets.OTHER_KEY]\nhost = "constructor"\n';
+  writeFileSync(join(project, "closedbox.toml"), toml);
+  const runner = createEngineRunner({}, [READY]);
+  const context = createContext(runner, { MY_KEY: "REAL", OTHER_KEY: "REAL2", PATH: process.env.PATH });
+  trustConfig(join(context.paths.config, "trusted.json"), project, toml);
+  await launch(context, createOptions(project));
+  const proxyRun = runner.calls.find(isProxyRun);
+  expect(JSON.parse(proxyRun?.environment?.CLOSEDBOX_PROXY_CONFIG ?? "{}").certificates.constructor.cert).toContain("BEGIN CERTIFICATE");
+}
+
 /** Checks that a failed start still removes what was created. */
 async function cleansUpAfterAFailedStart(): Promise<void> {
   const project = makeTemporaryFolder("project");
@@ -247,6 +260,7 @@ function describeSession(): void {
   it("refuses a trapped project", refusesATrappedProject);
   it("refuses an unapproved config", refusesAnUnapprovedConfig);
   it("refuses a secret that cannot be mounted", refusesAnUnmountableSecret);
+  it("makes the certificate of a prototype host name", makesTheCertificateOfAPrototypeHostName);
   it("cleans up after a failed start", cleansUpAfterAFailedStart);
   it("gives up when the proxy never starts", givesUpWhenTheProxyNeverStarts);
   it("detects the engine", detectsTheEngine);
