@@ -17,10 +17,10 @@ interface MaskPattern {
   usesPath: boolean;
 }
 
-/** Turns a pattern with * into a regular expression that matches a whole file name, whatever the case of its letters. */
+/** Turns a pattern with * into a regular expression that matches a whole file name, whatever the case of its letters and even when it holds a line break. */
 export function patternToRegExp(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*");
-  return new RegExp(`^${escaped}$`, "iu");
+  return new RegExp(`^${escaped}$`, "isu");
 }
 
 /**

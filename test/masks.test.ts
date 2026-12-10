@@ -116,6 +116,23 @@ function findsSecretFilesWhateverTheCase(): void {
   expect(found).toHaveLength(3);
 }
 
+/** Checks that a secret is hidden when its name holds a line break, which a star must cover like any other character. */
+function findsSecretFilesWithALineBreak(): void {
+  const project = makeTemporaryFolder("masks-line-break");
+  writeFileSync(join(project, "server\n.pem"), "key");
+  writeFileSync(join(project, "id_rsa\n"), "key");
+  writeFileSync(join(project, ".env.a\nb"), "A=1");
+  writeFileSync(join(project, "README.md"), "# readme");
+  const found = findMaskedPaths(project, DEFAULT_MASKS);
+  expect(found).toEqual(expect.arrayContaining([
+    { path: "server\n.pem", isFolder: false },
+    { path: "id_rsa\n", isFolder: false },
+    { path: ".env.a\nb", isFolder: false },
+  ]));
+  expect(found).toHaveLength(3);
+  expect(patternToRegExp("*.pem").test("a\nb.pem")).toBe(true);
+}
+
 /** Gives the name of one level of the deep tree. */
 function returnLevel(): string {
   return "d";
@@ -156,6 +173,7 @@ function describeMasks(): void {
   it("finds secret files", findsSecretFiles);
   it("finds secret files whatever the case of their name", findsSecretFilesWhateverTheCase);
   it("hides what a link named like a secret leads to inside the project", masksWhatASecretLinkLeadsTo);
+  it("finds secret files whose name holds a line break", findsSecretFilesWithALineBreak);
   it("lists the target of a link once when it is named like a secret too", listsALinkTargetOnce);
   it("searches a very deep tree", searchesAVeryDeepTree);
   it("finds masks written as paths", findsMasksWrittenAsPaths);
