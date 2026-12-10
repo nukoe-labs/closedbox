@@ -2,10 +2,10 @@ import { readdirSync, realpathSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 /** The folders never searched: they hold downloaded packages and repository data, not secrets kept by hand. */
 const SKIPPED_FOLDERS = new Set(["node_modules", ".git"]);
-/** Turns a pattern with * into a regular expression that matches a whole file name, whatever the case of its letters. */
+/** Turns a pattern with * into a regular expression that matches a whole file name, whatever the case of its letters and even when it holds a line break. */
 export function patternToRegExp(pattern) {
     const escaped = pattern.replace(/[.+?^${}()|[\]\\]/gu, "\\$&").replaceAll("*", ".*");
-    return new RegExp(`^${escaped}$`, "iu");
+    return new RegExp(`^${escaped}$`, "isu");
 }
 /**
  * Compiles one mask entry. An entry with a folder part (config/credentials.yml, secrets/) is tested against the path
