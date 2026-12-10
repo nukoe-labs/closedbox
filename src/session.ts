@@ -6,12 +6,12 @@ import { ensureCertificateAuthority, ensureHostCertificate } from "./certs.js";
 import { CONFIG_FILE, DEFAULT_FILE_CONFIG, readFileConfig, resolveSettings, writeConfigText, type FileConfig, type SessionSettings } from "./config.js";
 import { createJournal, listAuditHosts, listBlockedHosts, type Journal } from "./journal.js";
 import { AGENT_PACKAGES, ensureAgentImage, PROXY_IMAGE } from "./images.js";
-import { findMaskedPaths } from "./masks.js";
+import { findMaskedPaths, type MaskedPath } from "./masks.js";
 import { getProfile } from "./profiles.js";
 import type { CertificatePair, ProxyMode, ProxyPolicy } from "./proxy.js";
 import type { ProxyConfiguration } from "./proxy-main.js";
 import type { LineStream, Runner } from "./runner.js";
-import { buildAgentArguments, buildAgentEnvironment, buildConnectArguments, buildNetworkArguments, buildProxyArguments, detectRuntime, PACKAGE_MOUNT, sessionNames, type HostUser, type RuntimeName, type SessionPlan } from "./runtime.js";
+import { isMountablePath, buildAgentArguments, buildAgentEnvironment, buildConnectArguments, buildNetworkArguments, buildProxyArguments, detectRuntime, PACKAGE_MOUNT, sessionNames, type HostUser, type RuntimeName, type SessionPlan } from "./runtime.js";
 import { scanProject } from "./scan.js";
 import { isTrusted } from "./trust.js";
 
@@ -132,13 +132,14 @@ async function preparePlan(context: Context, options: LaunchOptions): Promise<Pr
   if (await scanBeforeStart(context, options, settings)) {
     return undefined;
   }
+  const masks = findMountableMasks(options.projectFolder, settings.masks);
   const runtime = await detectRuntime(context.runner, options.runtime);
   const caFolder = join(context.paths.config, "ca");
   const caPath = await ensureCertificateAuthority(context.runner, caFolder);
   const certificates = await prepareCertificates(context, settings, caFolder);
   const build = { folder: join(context.paths.cache, "build"), caPath, agentPackages: AGENT_PACKAGES, user: context.user };
   const agentImage = await ensureAgentImage(context.runner, runtime, build);
-  const plan = buildPlan(context, options, settings, agentImage);
+  const plan = buildPlan(context, options, settings, { agentImage, masks });
   return { plan, runtime, certificates };
 }
 
@@ -151,18 +152,39 @@ export function chooseCommand(profileCommand: string, argumentsList: string[]): 
   return { command, argumentsList: rest };
 }
 
-/** Writes the plan of a session from its settings and its image. */
-function buildPlan(context: Context, options: LaunchOptions, settings: SessionSettings, agentImage: string): SessionPlan {
+/** Tells whether a masked path cannot be mounted. */
+function isUnmountable(masked: MaskedPath): boolean {
+  return !isMountablePath(masked);
+}
+
+/** Finds the masked paths and refuses to start when one cannot be mounted, since it would stay readable by the agent. */
+function findMountableMasks(projectFolder: string, patterns: string[]): MaskedPath[] {
+  const masks = findMaskedPaths(projectFolder, patterns);
+  const refused = masks.find(isUnmountable);
+  if (refused !== undefined) {
+    throw new Error(`The secret ${JSON.stringify(refused.path)} cannot be hidden from the agent: its name holds a comma, a quote or a line break.\nRename the file, or mask its parent folder in ${CONFIG_FILE}, then start again.`);
+  }
+  return masks;
+}
+
+/** What the plan of a session takes from the steps before it. */
+interface PlanParts {
+  agentImage: string;
+  masks: MaskedPath[];
+}
+
+/** Writes the plan of a session from its settings, its image and its masks. */
+function buildPlan(context: Context, options: LaunchOptions, settings: SessionSettings, parts: PlanParts): SessionPlan {
   const profile = getProfile(options.agent);
   return {
     id: randomBytes(4).toString("hex"),
     projectFolder: options.projectFolder,
     packageFolder: context.paths.packageFolder,
-    agentImage,
+    agentImage: parts.agentImage,
     proxyImage: PROXY_IMAGE,
     ...chooseCommand(profile.command, [...profile.arguments, ...options.argumentsList]),
     settings,
-    masks: findMaskedPaths(options.projectFolder, settings.masks),
+    masks: parts.masks,
     placeholders: buildPlaceholders(settings, context.environment),
     useTerminal: context.isTerminal,
     homeVolume: homeVolumeName(options.agent, options.projectFolder),
