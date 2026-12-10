@@ -179,7 +179,7 @@ function handleConnect(options: ProxyOptions, request: IncomingMessage, clientSo
     refuseTunnel(options, clientSocket, "403 Forbidden");
     return;
   }
-  const certificate = options.certificates[target.host];
+  const certificate = Object.hasOwn(options.certificates, target.host) ? options.certificates[target.host] : undefined;
   if (certificate !== undefined && target.port === HTTPS_PORT) {
     openInjectingTunnel(options, clientSocket, certificate);
     return;
@@ -226,7 +226,7 @@ function openInjectingTunnel(options: ProxyOptions, clientSocket: Duplex, certif
 function forwardWithSecret(options: ProxyOptions, sourceSocket: Socket, request: IncomingMessage, response: ServerResponse): void {
   const host = normalizeHost((request.headers.host ?? "").replace(/:\d+$/u, ""));
   const rules = findSecretsForHost(options.policy, host);
-  if (!(host in options.certificates)) {
+  if (!Object.hasOwn(options.certificates, host)) {
     emitEvent(options, sourceSocket, { action: "blocked", host, port: HTTPS_PORT, reason: "host header does not match the tunnel" });
     response.writeHead(403).end();
     return;

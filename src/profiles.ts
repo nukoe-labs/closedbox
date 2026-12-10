@@ -72,7 +72,7 @@ export const PROFILES: Record<string, AgentProfile> = {
 
 /** Returns the profile of an agent, or throws an error that lists the known agents. */
 export function getProfile(agent: string): AgentProfile {
-  const profile = PROFILES[agent];
+  const profile = Object.hasOwn(PROFILES, agent) ? PROFILES[agent] : undefined;
   if (profile === undefined) {
     const knownAgents = Object.keys(PROFILES).join(", ");
     throw new RangeError(`Unknown agent "${agent}". Known agents: ${knownAgents}.`);
