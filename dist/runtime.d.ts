@@ -53,9 +53,9 @@ export declare function buildNetworkArguments(plan: SessionPlan): string[];
 export declare function buildProxyArguments(plan: SessionPlan): string[];
 /** Builds the arguments that attach the proxy to the internal network under its alias. */
 export declare function buildConnectArguments(plan: SessionPlan): string[];
-/** Tells whether a masked path can be written in a --mount option, which splits on commas and quotes. */
+/** Tells whether a masked path can be written in a --mount option, which splits on commas, quotes and line breaks. */
 export declare function isMountablePath(masked: MaskedPath): boolean;
 /** Lists the environment of the agent: the proxy address, the CA for every language, and the placeholders. */
 export declare function buildAgentEnvironment(plan: SessionPlan): Record<string, string>;
-/** Builds the arguments that start the agent on the internal network, with the project folder as the only mount. */
+/** Builds the arguments that start the agent on the internal network, with the project folder as the only mount. Every mask is mounted: the plan holds only mountable paths. */
 export declare function buildAgentArguments(plan: SessionPlan): string[];

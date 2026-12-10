@@ -8,7 +8,7 @@ import { createJournal, listAuditHosts, listBlockedHosts } from "./journal.js";
 import { AGENT_PACKAGES, ensureAgentImage, PROXY_IMAGE } from "./images.js";
 import { findMaskedPaths } from "./masks.js";
 import { getProfile } from "./profiles.js";
-import { buildAgentArguments, buildAgentEnvironment, buildConnectArguments, buildNetworkArguments, buildProxyArguments, detectRuntime, PACKAGE_MOUNT, sessionNames } from "./runtime.js";
+import { isMountablePath, buildAgentArguments, buildAgentEnvironment, buildConnectArguments, buildNetworkArguments, buildProxyArguments, detectRuntime, PACKAGE_MOUNT, sessionNames } from "./runtime.js";
 import { scanProject } from "./scan.js";
 import { isTrusted } from "./trust.js";
 /** The exit code when wormsign found a worm sign and the agent was not started. */
@@ -80,13 +80,14 @@ async function preparePlan(context, options) {
     if (await scanBeforeStart(context, options, settings)) {
         return undefined;
     }
+    const masks = findMountableMasks(options.projectFolder, settings.masks);
     const runtime = await detectRuntime(context.runner, options.runtime);
     const caFolder = join(context.paths.config, "ca");
     const caPath = await ensureCertificateAuthority(context.runner, caFolder);
     const certificates = await prepareCertificates(context, settings, caFolder);
     const build = { folder: join(context.paths.cache, "build"), caPath, agentPackages: AGENT_PACKAGES, user: context.user };
     const agentImage = await ensureAgentImage(context.runner, runtime, build);
-    const plan = buildPlan(context, options, settings, agentImage);
+    const plan = buildPlan(context, options, settings, { agentImage, masks });
     return { plan, runtime, certificates };
 }
 /** Chooses the command and its arguments: the profile command, or for the shell profile the first word of the person. */
@@ -97,18 +98,31 @@ export function chooseCommand(profileCommand, argumentsList) {
     const [command = "bash", ...rest] = argumentsList;
     return { command, argumentsList: rest };
 }
-/** Writes the plan of a session from its settings and its image. */
-function buildPlan(context, options, settings, agentImage) {
+/** Tells whether a masked path cannot be mounted. */
+function isUnmountable(masked) {
+    return !isMountablePath(masked);
+}
+/** Finds the masked paths and refuses to start when one cannot be mounted, since it would stay readable by the agent. */
+function findMountableMasks(projectFolder, patterns) {
+    const masks = findMaskedPaths(projectFolder, patterns);
+    const refused = masks.find(isUnmountable);
+    if (refused !== undefined) {
+        throw new Error(`The secret ${JSON.stringify(refused.path)} cannot be hidden from the agent: its name holds a comma, a quote or a line break.\nRename the file, or mask its parent folder in ${CONFIG_FILE}, then start again.`);
+    }
+    return masks;
+}
+/** Writes the plan of a session from its settings, its image and its masks. */
+function buildPlan(context, options, settings, parts) {
     const profile = getProfile(options.agent);
     return {
         id: randomBytes(4).toString("hex"),
         projectFolder: options.projectFolder,
         packageFolder: context.paths.packageFolder,
-        agentImage,
+        agentImage: parts.agentImage,
         proxyImage: PROXY_IMAGE,
         ...chooseCommand(profile.command, [...profile.arguments, ...options.argumentsList]),
         settings,
-        masks: findMaskedPaths(options.projectFolder, settings.masks),
+        masks: parts.masks,
         placeholders: buildPlaceholders(settings, context.environment),
         useTerminal: context.isTerminal,
         homeVolume: homeVolumeName(options.agent, options.projectFolder),

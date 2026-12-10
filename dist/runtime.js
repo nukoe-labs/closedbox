@@ -59,9 +59,9 @@ function buildMaskArguments(masked) {
     }
     return ["--mount", `type=bind,source=/dev/null,target=${target},readonly`];
 }
-/** Tells whether a masked path can be written in a --mount option, which splits on commas and quotes. */
+/** Tells whether a masked path can be written in a --mount option, which splits on commas, quotes and line breaks. */
 export function isMountablePath(masked) {
-    return !/[,"]/u.test(masked.path);
+    return !/[,"\p{Cc}]/u.test(masked.path);
 }
 /** Lists the environment of the agent: the proxy address, the CA for every language, and the placeholders. */
 export function buildAgentEnvironment(plan) {
@@ -84,14 +84,14 @@ export function buildAgentEnvironment(plan) {
         ...plan.placeholders,
     };
 }
-/** Builds the arguments that start the agent on the internal network, with the project folder as the only mount. */
+/** Builds the arguments that start the agent on the internal network, with the project folder as the only mount. Every mask is mounted: the plan holds only mountable paths. */
 export function buildAgentArguments(plan) {
     const names = sessionNames(plan.id);
     const terminal = plan.useTerminal ? ["-it"] : ["-i"];
     const network = ["--network", names.network, "--dns", BLACKHOLE_DNS, "--hostname", "closedbox"];
     const limits = ["--memory", plan.settings.memory, "--pids-limit", "4096", "--user", `${plan.user.uid}:${plan.user.gid}`];
     const mounts = ["-v", `${plan.projectFolder}:${WORKSPACE}`, "-w", WORKSPACE, "-v", `${plan.homeVolume}:/home/node`, "-v", `${plan.packageFolder}:${PACKAGE_MOUNT}:ro`];
-    const maskMounts = plan.masks.filter(isMountablePath).flatMap(buildMaskArguments);
+    const maskMounts = plan.masks.flatMap(buildMaskArguments);
     const environment = Object.keys(buildAgentEnvironment(plan)).flatMap(toEnvironmentArgument);
     const labels = ["--label", `closedbox.session=${plan.id}`];
     const start = ["run", "--rm", ...terminal, "--name", names.agent, ...labels];

@@ -142,6 +142,17 @@ async function refusesATrappedProject(): Promise<void> {
   await expect(launch(context, createOptions(quietProject))).resolves.toBe(0);
 }
 
+/** Checks that a secret whose name cannot be mounted stops the session before the engine starts, and names the file. */
+async function refusesAnUnmountableSecret(): Promise<void> {
+  for (const name of ["a,b.pem", 'x"y.pem', "server\n.pem"]) {
+    const project = makeTemporaryFolder("project");
+    writeFileSync(join(project, name), "KEY");
+    const runner = createEngineRunner({}, [READY]);
+    await expect(launch(createContext(runner, {}), createOptions(project))).rejects.toThrow(`The secret ${JSON.stringify(name)} cannot be hidden`);
+    expect(listCalls(runner, "run")).toEqual([]);
+  }
+}
+
 /** Checks that a new or changed closedbox.toml is refused until approved. */
 async function refusesAnUnapprovedConfig(): Promise<void> {
   const project = makeTemporaryFolder("project");
@@ -198,12 +209,15 @@ function createPlan(overrides: Partial<SessionPlan>): SessionPlan {
 
 /** Checks the arguments of both containers: internal network, no privileges, masks and environment by name only. */
 function buildsHardenedArguments(): void {
-  const masks = [{ path: ".aws", isFolder: true }, { path: "a,b.pem", isFolder: false }];
+  const masks = [{ path: ".aws", isFolder: true }, { path: "keys/server.pem", isFolder: false }];
   const agent = buildAgentArguments(createPlan({ masks, useTerminal: true }));
   expect(agent).toEqual(expect.arrayContaining(["-it", "--network", "closedbox-net-abcd", "--dns", "192.0.2.1", "--cap-drop", "ALL", "no-new-privileges", "type=tmpfs,destination=/workspace/.aws,tmpfs-size=1m", "home:/home/node", "1001:121"]));
-  expect(agent.join(" ")).not.toContain("a,b.pem");
+  expect(agent).toContain("type=bind,source=/dev/null,target=/workspace/keys/server.pem,readonly");
   expect(agent).not.toContain("ph");
-  expect(isMountablePath({ path: 'x"y', isFolder: false })).toBe(false);
+  for (const path of ['x"y', "a,b", "a\nb", "a\rb", "a\u0000b"]) {
+    expect(isMountablePath({ path, isFolder: false })).toBe(false);
+  }
+  expect(isMountablePath({ path: "keys/server.pem", isFolder: false })).toBe(true);
   expect(buildAgentEnvironment(createPlan({})).HTTPS_PROXY).toBe("http://closedbox-proxy:3128");
   expect(buildProxyArguments(createPlan({}))).toEqual(expect.arrayContaining(["-e", "ANTHROPIC_API_KEY", "--read-only", "/pkg:/opt/closedbox:ro"]));
   expect(JSON.parse(buildProxyConfiguration(createPlan({}), "audit", {})).policy).toMatchObject({ mode: "audit", allowPrivate: false });
@@ -232,6 +246,7 @@ function describeSession(): void {
   it("writes the audit allowlist", writesTheAuditAllowlist);
   it("refuses a trapped project", refusesATrappedProject);
   it("refuses an unapproved config", refusesAnUnapprovedConfig);
+  it("refuses a secret that cannot be mounted", refusesAnUnmountableSecret);
   it("cleans up after a failed start", cleansUpAfterAFailedStart);
   it("gives up when the proxy never starts", givesUpWhenTheProxyNeverStarts);
   it("detects the engine", detectsTheEngine);
