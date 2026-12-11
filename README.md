@@ -179,7 +179,10 @@ GitHub is off unless `github = true`.
    no host folder except the project. Its home folder is a volume per agent and per project.
 3. The **proxy container** is the only one on a normal network. It refuses hosts outside the allowlist, IP literals
    that are not listed, and any name that resolves to a private, loopback or link-local address (cloud metadata,
-   your router, host services). For the hosts that receive a key, it terminates TLS with a certificate from a local CA
+   your router, host services). Refused ranges are RFC 1918, loopback, link-local, CGNAT `100.64.0.0/10` (which also
+   covers Tailscale addresses), documentation, multicast, reserved and unique-local ranges, 6to4 and Teredo. The
+   benchmarking range `198.18.0.0/15` stays allowed on purpose, because desktop proxies in fake-ip mode (Clash, Surge)
+   resolve every domain there. For the hosts that receive a key, it terminates TLS with a certificate from a local CA
    trusted only inside the agent image, writes the real key into the request, removes any other credential header, and
    re-encrypts towards the real host with normal certificate checks.
 4. A refused connection is held for 1.5 seconds so that a helper in the agent container can name the process.

@@ -68,6 +68,17 @@ function recognizesPrivateAddresses(): void {
   expect(normalizeHost("[::1]")).toBe("::1");
 }
 
+/** Checks the reserved ranges (benchmarking, IETF protocol, documentation, future use) and the addresses next to them. */
+function recognizesReservedAddresses(): void {
+  for (const address of ["192.0.0.8", "192.0.0.170", "192.0.2.1", "198.51.100.7", "203.0.113.9", "240.0.0.1", "255.255.255.255", "::ffff:198.18.0.1", "2001:db8::1", "2001:db8:ffff::1", "224.0.0.1", "239.255.255.255", "192.88.99.1", "192.31.196.1", "192.52.193.1", "192.175.48.1", "2002::1", "2002:7f00:1::", "2002:7F00:0001:0:0:0:0:0", "2001::1", "2001:0:4136:e378::", "2001:0000:4136:e378::", "2001:0:0:0:0:0:0:1", "2001:0000::1", "100::", "100::1", "100:0:0:0:1:2:3:4", "100::1:2:3:4", "fec0::1", "FEC0::1", "feff::1", "ff02::1", "FF00::", "ff0e::1", "fe80::1", "febf::1"]) {
+    expect(isPrivateAddress(address), address).toBe(true);
+  }
+  // 198.18.0.0/15 stays allowed on purpose: fake-ip desktop proxies (Clash, Surge) resolve every domain there.
+  for (const address of ["198.18.0.1", "198.19.255.255", "64:ff9b::c612:1", "64:ff9b::198.18.0.1", "8.8.8.8", "198.17.255.255", "198.20.0.0", "192.0.1.1", "192.0.3.1", "198.51.99.1", "198.51.101.1", "203.0.112.1", "203.0.114.1", "2001:db9::1", "2001:db7::1", "223.255.255.255", "192.88.98.1", "192.88.100.1", "192.31.195.1", "192.175.49.1", "2001:4860:4860::8888", "2001:4860::8888", "2001:1::1", "2001:2::1", "2003::1", "100:0:0:1::", "100:0:0:1:5:6:7:8", "100:1::1", "101::1", "fe7f::1"]) {
+    expect(isPrivateAddress(address), address).toBe(false);
+  }
+}
+
 describe("hosts", describeHosts);
 
 /** Groups the host tests. */
@@ -77,4 +88,5 @@ function describeHosts(): void {
   it("reads IPv6 addresses as addresses, not as a host and a port", readsIpv6Rules);
   it("matches hosts", matchesHosts);
   it("recognizes private addresses", recognizesPrivateAddresses);
+  it("recognizes reserved addresses", recognizesReservedAddresses);
 }
