@@ -88,8 +88,22 @@ export function normalizeHost(host: string): string {
   return isIP(withoutBrackets) === 6 ? canonicalIpv6(withoutBrackets) : withoutBrackets;
 }
 
-const PRIVATE_IPV4 = [/^10\./u, /^127\./u, /^0\./u, /^169\.254\./u, /^192\.168\./u, /^172\.(?:1[6-9]|2\d|3[01])\./u, /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./u];
-const PRIVATE_IPV6 = [/^::1?$/u, /^f[cd]/u, /^fe[89ab]/u, /^::ffff:/u];
+const PRIVATE_IPV4 = [
+  /^10\./u,
+  /^127\./u,
+  /^0\./u,
+  /^169\.254\./u,
+  /^192\.168\./u,
+  /^172\.(?:1[6-9]|2\d|3[01])\./u,
+  /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./u,
+  /^192\.0\.0\./u,
+  /^192\.0\.2\./u,
+  /^198\.1[89]\./u,
+  /^198\.51\.100\./u,
+  /^203\.0\.113\./u,
+  /^2(?:4\d|5[0-5])\./u,
+];
+const PRIVATE_IPV6 = [/^::1?$/u, /^f[cd]/u, /^fe[89ab]/u, /^::ffff:/u, /^2001:db8:/u];
 
 /** Tells whether a text matches a pattern, used to test an address against a list of patterns. */
 function matchesPattern(this: string, pattern: RegExp): boolean {

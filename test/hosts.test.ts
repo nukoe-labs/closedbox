@@ -68,6 +68,16 @@ function recognizesPrivateAddresses(): void {
   expect(normalizeHost("[::1]")).toBe("::1");
 }
 
+/** Checks the reserved ranges (benchmarking, IETF protocol, documentation, future use) and the addresses next to them. */
+function recognizesReservedAddresses(): void {
+  for (const address of ["198.18.0.1", "198.19.255.255", "192.0.0.8", "192.0.0.170", "192.0.2.1", "198.51.100.7", "203.0.113.9", "240.0.0.1", "255.255.255.255", "::ffff:198.18.0.1", "64:ff9b::c612:1", "64:ff9b::198.18.0.1", "2001:db8::1", "2001:db8:ffff::1"]) {
+    expect(isPrivateAddress(address), address).toBe(true);
+  }
+  for (const address of ["8.8.8.8", "198.17.255.255", "198.20.0.0", "192.0.1.1", "192.0.3.1", "198.51.99.1", "198.51.101.1", "203.0.112.1", "203.0.114.1", "239.255.255.255", "2001:db9::1", "2001:db7::1"]) {
+    expect(isPrivateAddress(address), address).toBe(false);
+  }
+}
+
 describe("hosts", describeHosts);
 
 /** Groups the host tests. */
@@ -77,4 +87,5 @@ function describeHosts(): void {
   it("reads IPv6 addresses as addresses, not as a host and a port", readsIpv6Rules);
   it("matches hosts", matchesHosts);
   it("recognizes private addresses", recognizesPrivateAddresses);
+  it("recognizes reserved addresses", recognizesReservedAddresses);
 }
