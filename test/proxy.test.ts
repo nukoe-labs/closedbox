@@ -215,6 +215,21 @@ async function refusesAHostSwapInsideTheTunnel(): Promise<void> {
   proxy.server.close();
 }
 
+/** Checks that a Host header naming another host that has a certificate, but is not allowed, is refused inside the tunnel of the allowed one. */
+async function refusesTheHostOfAnotherCertificateInsideTheTunnel(): Promise<void> {
+  const otherHost = "127.0.0.1";
+  const policy = makePolicy({ secrets: { API_KEY: { host: SECRET_HOST, header: "x-api-key", template: "{value}" }, OTHER_KEY: { host: otherHost, header: "x-api-key", template: "{value}" } } });
+  const proxy = await startProxy(policy, { certificates: { [SECRET_HOST]: state.pair, [otherHost]: state.pair }, secretValues: { API_KEY: "real-key", OTHER_KEY: "other-key" } });
+  const blocked = await sendConnect(proxy.port, `${otherHost}:443`);
+  expect(blocked.status).toBe(403);
+  const tunnel = await sendConnect(proxy.port, `${SECRET_HOST}:443`);
+  const answer = await requestThroughTunnel(tunnel.socket, { "x-api-key": "placeholder", host: `${otherHost}:443` });
+  expect(answer.status).toBe(403);
+  expect(proxy.events.map(readAction)).not.toContain("injected");
+  expect(proxy.events).toContainEqual(expect.objectContaining({ action: "blocked", host: otherHost, reason: "host header does not match the tunnel" }));
+  proxy.server.close();
+}
+
 /** Checks that a Host header named like an Object.prototype property is refused inside the tunnel, not treated as a host with a certificate. */
 async function refusesPrototypeNamesAsHost(): Promise<void> {
   const proxy = await startProxy(makePolicy({}));
@@ -374,6 +389,7 @@ function describeProxy(): void {
   it("blocks a host outside the allowlist", blocksAHostOutsideTheAllowlist);
   it("injects the secret for the secret host", injectsTheSecretForTheSecretHost);
   it("refuses a host swap inside the tunnel", refusesAHostSwapInsideTheTunnel);
+  it("refuses the host of another certificate inside the tunnel", refusesTheHostOfAnotherCertificateInsideTheTunnel);
   it("refuses prototype names as Host inside the tunnel", refusesPrototypeNamesAsHost);
   it("does not inject for a prototype name in CONNECT", tunnelsPrototypeNamesWithoutInjecting);
   it("answers 502 when the secret host is down", answersBadGatewayWhenTheSecretHostIsDown);
