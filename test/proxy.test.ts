@@ -215,6 +215,32 @@ async function refusesAHostSwapInsideTheTunnel(): Promise<void> {
   proxy.server.close();
 }
 
+/** Checks that a Host header named like an Object.prototype property is refused inside the tunnel, not treated as a host with a certificate. */
+async function refusesPrototypeNamesAsHost(): Promise<void> {
+  const proxy = await startProxy(makePolicy({}));
+  for (const name of ["constructor", "__proto__"]) {
+    const tunnel = await sendConnect(proxy.port, `${SECRET_HOST}:443`);
+    const answer = await requestThroughTunnel(tunnel.socket, { host: name });
+    expect(answer.status).toBe(403);
+    expect(proxy.events).toContainEqual(expect.objectContaining({ action: "blocked", host: name }));
+  }
+  proxy.server.close();
+}
+
+/** Returns the action of an event. */
+function readAction(event: ProxyEvent): string {
+  return event.action;
+}
+
+/** Checks that a CONNECT to a prototype name in audit mode is a plain tunnel, not an injecting one. */
+async function tunnelsPrototypeNamesWithoutInjecting(): Promise<void> {
+  const proxy = await startProxy(makePolicy({ mode: "audit" }));
+  const tunnel = await sendConnect(proxy.port, "constructor:443");
+  expect(tunnel.status).toBe(403);
+  expect(proxy.events.map(readAction)).not.toContain("injected");
+  proxy.server.close();
+}
+
 /** Opens TLS on a tunnel and sends a raw request, then returns the raw answer. */
 async function sendRawThroughTunnel(socket: import("node:net").Socket, raw: string): Promise<string> {
   const secure = tlsConnect({ socket, servername: SECRET_HOST, ca: state.ca });
@@ -348,6 +374,8 @@ function describeProxy(): void {
   it("blocks a host outside the allowlist", blocksAHostOutsideTheAllowlist);
   it("injects the secret for the secret host", injectsTheSecretForTheSecretHost);
   it("refuses a host swap inside the tunnel", refusesAHostSwapInsideTheTunnel);
+  it("refuses prototype names as Host inside the tunnel", refusesPrototypeNamesAsHost);
+  it("does not inject for a prototype name in CONNECT", tunnelsPrototypeNamesWithoutInjecting);
   it("answers 502 when the secret host is down", answersBadGatewayWhenTheSecretHostIsDown);
   it("tunnels to an allowed host and refuses private addresses", tunnelsToAnAllowedHostAndRefusesPrivateAddresses);
   it("handles plain HTTP", handlesPlainHttp);

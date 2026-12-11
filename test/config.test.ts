@@ -101,6 +101,7 @@ function resolvesSessionSettings(): void {
   expect(hosts.filter(isAnthropicApi)).toHaveLength(1);
   expect(settings.secrets).toEqual({ ANTHROPIC_API_KEY: PROFILES.claude?.secrets.ANTHROPIC_API_KEY });
   expect(listAllowedHosts(getProfile("shell"), DEFAULT_FILE_CONFIG, [])).not.toContain("github.com");
+  expect(getProfile.bind(undefined, "constructor")).toThrow("Unknown agent");
 }
 
 /** Returns the host of a rule. */

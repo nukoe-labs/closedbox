@@ -35,6 +35,8 @@ function readsTheCommandLine(): void {
   expect(parseCommandLine.bind(undefined, ["shell", "--allow="], "/w")).toThrow("--allow needs a value");
   expect(parseCommandLine.bind(undefined, ["shell", "--allow", ""], "/w")).toThrow("--allow needs a value");
   expect(parseCommandLine.bind(undefined, ["shell", "--runtime=lxc"], "/w")).toThrow("--runtime needs docker or podman");
+  expect(parseCommandLine.bind(undefined, ["constructor"], "/w")).toThrow("constructor");
+  expect(parseCommandLine.bind(undefined, ["audit", "__proto__"], "/w")).toThrow("audit needs an assistant");
   expect(parseCommandLine(["shell", "--live=1"], "/w")).toMatchObject({ options: { argumentsList: ["--live=1"] } });
   expect(parseCommandLine(["audit", "codex"], "/w")).toMatchObject({ options: { agent: "codex", mode: "audit" } });
 }

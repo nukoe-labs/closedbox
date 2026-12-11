@@ -160,10 +160,10 @@ export function parseCommandLine(argumentsList, workingFolder) {
     }
     const isAudit = first === "audit";
     const agent = isAudit ? (rest.shift() ?? "") : first;
-    if (isAudit && !(agent in PROFILES)) {
+    if (isAudit && !Object.hasOwn(PROFILES, agent)) {
         throw new RangeError(`audit needs an assistant to start, for example: closedbox audit claude`);
     }
-    if (!(agent in PROFILES)) {
+    if (!Object.hasOwn(PROFILES, agent)) {
         throw new RangeError(describeUnknownWord(agent));
     }
     const mode = isAudit ? "audit" : "enforce";
