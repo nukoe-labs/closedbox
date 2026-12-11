@@ -181,7 +181,7 @@ function handleConnect(options: ProxyOptions, request: IncomingMessage, clientSo
   }
   const certificate = Object.hasOwn(options.certificates, target.host) ? options.certificates[target.host] : undefined;
   if (certificate !== undefined && target.port === HTTPS_PORT) {
-    openInjectingTunnel(options, clientSocket, certificate);
+    openInjectingTunnel(options, clientSocket, { host: target.host, certificate });
     return;
   }
   void openTunnel(options, request, clientSocket, { ...target, ...reasonPart });
@@ -214,19 +214,20 @@ function closeOnError(clientSocket: Duplex): void {
 }
 
 /** Opens TLS towards the agent with the local certificate of the host, then reads its requests to inject the secret. */
-function openInjectingTunnel(options: ProxyOptions, clientSocket: Duplex, certificate: CertificatePair): void {
+function openInjectingTunnel(options: ProxyOptions, clientSocket: Duplex, tunnel: { host: string; certificate: CertificatePair }): void {
   clientSocket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-  const tlsSocket = new TLSSocket(clientSocket, { isServer: true, key: certificate.key, cert: certificate.cert });
+  const tlsSocket = new TLSSocket(clientSocket, { isServer: true, key: tunnel.certificate.key, cert: tunnel.certificate.cert });
   tlsSocket.on("error", tlsSocket.destroy.bind(tlsSocket, undefined));
-  const injectingServer = createServer(forwardWithSecret.bind(undefined, options, clientSocket as Socket));
+  const injectingServer = createServer(forwardWithSecret.bind(undefined, { options, sourceSocket: clientSocket as Socket, tunnelHost: tunnel.host }));
   injectingServer.emit("connection", tlsSocket);
 }
 
-/** Sends one request of the agent to the real secret host, with the real secret in place of the placeholder. */
-function forwardWithSecret(options: ProxyOptions, sourceSocket: Socket, request: IncomingMessage, response: ServerResponse): void {
+/** Sends one request of the agent to the real secret host of its tunnel, with the real secret in place of the placeholder. */
+function forwardWithSecret(origin: { options: ProxyOptions; sourceSocket: Socket; tunnelHost: string }, request: IncomingMessage, response: ServerResponse): void {
+  const { options, sourceSocket, tunnelHost } = origin;
   const host = normalizeHost((request.headers.host ?? "").replace(/:\d+$/u, ""));
   const rules = findSecretsForHost(options.policy, host);
-  if (!Object.hasOwn(options.certificates, host)) {
+  if (host !== tunnelHost || !Object.hasOwn(options.certificates, host)) {
     emitEvent(options, sourceSocket, { action: "blocked", host, port: HTTPS_PORT, reason: "host header does not match the tunnel" });
     response.writeHead(403).end();
     return;

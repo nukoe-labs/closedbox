@@ -119,7 +119,7 @@ function handleConnect(options, request, clientSocket) {
     }
     const certificate = Object.hasOwn(options.certificates, target.host) ? options.certificates[target.host] : undefined;
     if (certificate !== undefined && target.port === HTTPS_PORT) {
-        openInjectingTunnel(options, clientSocket, certificate);
+        openInjectingTunnel(options, clientSocket, { host: target.host, certificate });
         return;
     }
     void openTunnel(options, request, clientSocket, { ...target, ...reasonPart });
@@ -149,18 +149,19 @@ function closeOnError(clientSocket) {
     clientSocket.end("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
 }
 /** Opens TLS towards the agent with the local certificate of the host, then reads its requests to inject the secret. */
-function openInjectingTunnel(options, clientSocket, certificate) {
+function openInjectingTunnel(options, clientSocket, tunnel) {
     clientSocket.write("HTTP/1.1 200 Connection Established\r\n\r\n");
-    const tlsSocket = new TLSSocket(clientSocket, { isServer: true, key: certificate.key, cert: certificate.cert });
+    const tlsSocket = new TLSSocket(clientSocket, { isServer: true, key: tunnel.certificate.key, cert: tunnel.certificate.cert });
     tlsSocket.on("error", tlsSocket.destroy.bind(tlsSocket, undefined));
-    const injectingServer = createServer(forwardWithSecret.bind(undefined, options, clientSocket));
+    const injectingServer = createServer(forwardWithSecret.bind(undefined, { options, sourceSocket: clientSocket, tunnelHost: tunnel.host }));
     injectingServer.emit("connection", tlsSocket);
 }
-/** Sends one request of the agent to the real secret host, with the real secret in place of the placeholder. */
-function forwardWithSecret(options, sourceSocket, request, response) {
+/** Sends one request of the agent to the real secret host of its tunnel, with the real secret in place of the placeholder. */
+function forwardWithSecret(origin, request, response) {
+    const { options, sourceSocket, tunnelHost } = origin;
     const host = normalizeHost((request.headers.host ?? "").replace(/:\d+$/u, ""));
     const rules = findSecretsForHost(options.policy, host);
-    if (!Object.hasOwn(options.certificates, host)) {
+    if (host !== tunnelHost || !Object.hasOwn(options.certificates, host)) {
         emitEvent(options, sourceSocket, { action: "blocked", host, port: HTTPS_PORT, reason: "host header does not match the tunnel" });
         response.writeHead(403).end();
         return;
