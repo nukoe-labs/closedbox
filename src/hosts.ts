@@ -101,9 +101,13 @@ const PRIVATE_IPV4 = [
   /^198\.1[89]\./u,
   /^198\.51\.100\./u,
   /^203\.0\.113\./u,
-  /^2(?:4\d|5[0-5])\./u,
+  /^192\.88\.99\./u,
+  /^192\.31\.196\./u,
+  /^192\.52\.193\./u,
+  /^192\.175\.48\./u,
+  /^2(?:2[4-9]|3\d|4\d|5[0-5])\./u,
 ];
-const PRIVATE_IPV6 = [/^::1?$/u, /^f[cd]/u, /^fe[89ab]/u, /^::ffff:/u, /^2001:db8:/u];
+const PRIVATE_IPV6 = [/^::1?$/u, /^f[cd]/u, /^fe[89ab]/u, /^::ffff:/u, /^2001:db8:/u, /^2001:(?::|0:)/u, /^2002:/u, /^100::(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,3})?$/u, /^fe[c-f]/u, /^ff/u];
 
 /** Tells whether a text matches a pattern, used to test an address against a list of patterns. */
 function matchesPattern(this: string, pattern: RegExp): boolean {
