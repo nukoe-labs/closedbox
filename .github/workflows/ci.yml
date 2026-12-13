@@ -32,3 +32,13 @@ jobs:
       - run: pnpm run build
       - name: Check that the committed dist folder matches the sources
         run: git diff --exit-code -- dist
+      - name: Smoke-test the packed CLI
+        run: |
+          dir="$(mktemp -d)"
+          pnpm pack --pack-destination "$dir"
+          tarball="$(ls "$dir"/*.tgz)"
+          mkdir "$dir/app" && cd "$dir/app"
+          npm init -y > /dev/null
+          npm install --ignore-scripts --no-audit --no-fund "$tarball"
+          ./node_modules/.bin/closedbox --version
+          ./node_modules/.bin/closedbox --help > /dev/null
