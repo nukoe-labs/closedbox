@@ -57,7 +57,7 @@ Mini Shai-Hulud and Miasma worms spread this way. With closedbox, opening an unk
 | `closedbox trust` | read and approve the settings file of this folder |
 | `closedbox watch` | show each connection live, in another terminal |
 | `closedbox clean` | remove what a crash left behind |
-| `closedbox --help` | show this list |
+| `pnpm dlx github:nukoe-labs/closedbox --help` | show this list |
 
 Options:
 
