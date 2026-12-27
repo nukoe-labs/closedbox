@@ -89,6 +89,39 @@ function initializesAndTrustsTheConfig(): void {
   expect(context.written[0]).toContain("Create one with: closedbox init");
 }
 
+/** Writes a closedbox.toml with the given text in a new project and returns the project folder. */
+function makeProjectWithConfig(text: string): string {
+  const project = makeTemporaryFolder("project");
+  writeFileSync(join(project, "closedbox.toml"), text);
+  return project;
+}
+
+/** Checks that trust approves a valid file and records it. */
+async function trustsAValidConfig(): Promise<void> {
+  const context = createContext();
+  const project = makeProjectWithConfig('[network]\nallow = ["*.example.com"]\n');
+  await expect(run(["trust"], context, project)).resolves.toBe(0);
+  expect(context.written.join("\n")).toContain("Approved");
+  expect(isTrusted(join(context.paths.config, "trusted.json"), project, readFileSync(join(project, "closedbox.toml"), "utf8"))).toBe(true);
+}
+
+/** Checks that trust refuses, like a start, a file that closedbox cannot read, and approves nothing. */
+async function refusesToTrustABrokenConfig(): Promise<void> {
+  const cases: [string, string][] = [
+    ["[network\nallow = []\n", "closedbox:"],
+    ['[network]\nallw = ["a.example"]\n', 'closedbox: closedbox.toml: [network] has no setting called "allw". Known: allow, github.'],
+    ['[network]\nallow = ["*.co"]\n', 'closedbox: "*.co" would allow every site under .co'],
+  ];
+  for (const [text, message] of cases) {
+    const context = createContext();
+    const project = makeProjectWithConfig(text);
+    await expect(run(["trust"], context, project)).resolves.toBe(2);
+    expect(context.written[0]).toContain(message);
+    expect(context.written.join("\n")).not.toContain("Approved");
+    expect(isTrusted(join(context.paths.config, "trusted.json"), project, text)).toBe(false);
+  }
+}
+
 /** Checks the removal of leftovers, with and without containers. */
 async function removesLeftovers(): Promise<void> {
   const runner = createFakeRunner({ "ps -aq": { stdout: "a1\nb2\n" } });
@@ -160,6 +193,8 @@ function describeCli(): void {
   it("shows the help instead of running a command", showsHelpInsteadOfRunning);
   it("resolves the folders", resolvesTheFolders);
   it("initializes and trusts the config", initializesAndTrustsTheConfig);
+  it("trusts a valid config", trustsAValidConfig);
+  it("refuses to trust a broken config", refusesToTrustABrokenConfig);
   it("removes leftovers", removesLeftovers);
   it("follows the journal", followsTheJournal);
   it("runs each command", runsEachCommand);
