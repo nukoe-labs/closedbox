@@ -20,7 +20,7 @@ export declare function parseCommandLine(argumentsList: string[], workingFolder:
 export declare function resolvePaths(environment: NodeJS.ProcessEnv, home: string, packageFolder: string): Paths;
 /** Writes a commented closedbox.toml, refusing to replace an existing one, and approves it. */
 export declare function initConfig(context: Context, projectFolder: string): number;
-/** Shows the closedbox.toml of the project, then records that the person approved it. */
+/** Checks the closedbox.toml of the project like a start does, shows it, then records that the person approved it. */
 export declare function trustProjectConfig(context: Context, projectFolder: string): number;
 /** Removes the containers and networks left by a session that crashed. */
 export declare function cleanLeftovers(context: Context, runtime: string): Promise<number>;
