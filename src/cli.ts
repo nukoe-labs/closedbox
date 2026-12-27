@@ -2,7 +2,8 @@ import { existsSync, readFileSync, statSync, unwatchFile, watchFile, writeFileSy
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG_FILE, writeConfigText } from "./config.js";
+import { CONFIG_FILE, readFileConfig, writeConfigText } from "./config.js";
+import { parseAllowRule } from "./hosts.js";
 import { PROFILES } from "./profiles.js";
 import type { ProxyMode } from "./proxy.js";
 import { SYSTEM_RUNNER, type Runner } from "./runner.js";
@@ -222,7 +223,7 @@ export function initConfig(context: Context, projectFolder: string): number {
   return 0;
 }
 
-/** Shows the closedbox.toml of the project, then records that the person approved it. */
+/** Checks the closedbox.toml of the project like a start does, shows it, then records that the person approved it. */
 export function trustProjectConfig(context: Context, projectFolder: string): number {
   const configPath = join(projectFolder, CONFIG_FILE);
   if (!existsSync(configPath)) {
@@ -230,6 +231,9 @@ export function trustProjectConfig(context: Context, projectFolder: string): num
     return 1;
   }
   const text = readFileSync(configPath, "utf8");
+  for (const host of readFileConfig(text).allow) {
+    parseAllowRule(host);
+  }
   context.write(text);
   trustConfig(join(context.paths.config, "trusted.json"), projectFolder, text);
   context.write(`Approved ${configPath}. If it changes, closedbox will ask you to approve it again.`);
